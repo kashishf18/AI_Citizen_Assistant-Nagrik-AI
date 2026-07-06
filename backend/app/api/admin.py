@@ -54,6 +54,7 @@ async def reindex():
                 supabase.table("kb_documents").upsert({
                     "filename": doc["filename"],
                     "chunk_count": doc["chunk_count"],
+                    "method": doc.get("method", "unknown"),
                     "status": "active",
                 }, on_conflict="filename").execute()
         return {"status": "reindexed", **result}
