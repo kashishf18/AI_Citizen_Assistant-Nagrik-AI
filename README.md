@@ -131,17 +131,18 @@ ai-citizen-assistant/
 │   │   ├── main.py            # App entry point, CORS, routes
 │   │   ├── api/               # Route modules (Phase 2+)
 │   │   ├── core/config.py     # Pydantic-settings env management
-│   │   ├── rag/               ## Known Limitations (Phase 1-8 Consolidated)
+│   │   ├── rag/               ## Known Limitations (Resolved in Phase 9)
 
-1. **Synthetic Data**: The current PDF corpus relies on synthetic test PDFs (generated via `fpdf2`). Real PDFs may have varying formatting that could challenge the basic PyPDF loader.
-2. **Rate Limits & Free Tiers**: 
-   - LLM (Gemini) and Supabase rely on free tier quotas. 
-   - Rate limiting via `slowapi` (`20/minute`) is active on chat and upload endpoints to protect these quotas.
-3. **Cold Starts**: If deployed on a free-tier host (like Render), the backend will sleep after inactivity. The first request may take 30-60 seconds to wake up.
-4. **OCR Accuracy (Phase 5)**: The in-memory Tesseract OCR is highly dependent on image quality and lighting. Accuracy for Indic scripts may degrade on blurry or low-light uploads.
-5. **Guest to Google Migration (Phase 7)**: Guest mode data (using `localStorage`) does not automatically migrate if the user later signs in with Google. A fresh profile is created.
-6. **Analytics Intent Matching (Phase 8)**: The "Top Schemes" analytics heuristic uses simple keyword counting against known scheme names, rather than an ML-based semantic intent classification.
-7. **Single Admin Role**: The admin panel uses a single shared `ADMIN_SECRET` rather than full RBAC, designed strictly for solo-operator use.
+1. ~~**Synthetic Data**: The current PDF corpus relies on synthetic test PDFs.~~ **Resolved**: Cascading `pdfplumber` → `PyMuPDF` → `ocr_fallback` now handles real-world PDFs robustly.
+2. ~~**Rate Limits & Free Tiers**: LLM (Gemini) and Supabase rely on free tier quotas.~~ **Resolved**: `cached_llm_call` added with exponential backoff and TTLCache.
+3. ~~**Cold Starts**: If deployed on a free-tier host, the backend will sleep.~~ **Resolved**: `.github/workflows/keepalive.yml` pings the health endpoint every 10 mins.
+4. ~~**OCR Accuracy (Phase 5)**: The in-memory Tesseract OCR is highly dependent on image quality.~~ **Resolved**: Optional Gemini multimodal fallback for Indic script accuracy.
+5. ~~**Guest to Google Migration (Phase 7)**: Guest mode data does not automatically migrate.~~ **Resolved**: `migrate-guest` endpoint added, fires on Google auth success.
+6. ~~**Analytics Intent Matching (Phase 8)**: The "Top Schemes" analytics heuristic uses simple keyword counting.~~ **Resolved**: Semantic embeddings now used to match implicit intent.
+7. ~~**Single Admin Role**: The admin panel uses a single shared `ADMIN_SECRET`.~~ **Resolved**: JWT-based RBAC with an `admins` table.
+
+## Residual Constraints
+- **LLM OCR Costs**: Using Gemini for OCR counts against your quota. The Tesseract fallback is kept as an essential cost-control measure (`ENABLE_LLM_OCR=False` by default).
 
 ## Architecture Diagram
 
