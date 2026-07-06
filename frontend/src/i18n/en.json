@@ -22,5 +22,19 @@
   "repeat": "Repeat",
   "slow_speed": "Slow",
   "stop": "Stop",
-  "listening_placeholder": "Listening..."
+  "listening_placeholder": "Listening...",
+  "document_checker_title": "Document Checker",
+  "document_checker_disclaimer": "This only checks completeness — it does not verify or guarantee eligibility.",
+  "select_scheme": "Select a scheme",
+  "processing": "Processing...",
+  "upload_failed": "Upload failed. Please try again.",
+  "missing_documents_label": "Missing documents",
+  "all_documents_complete": "All required documents detected!",
+  "completeness_not_eligibility_reminder": "Note: document detection does not guarantee eligibility.",
+  "upload": "Upload",
+  "doc_type_aadhaar": "Aadhaar Card",
+  "doc_type_income_certificate": "Income Certificate",
+  "doc_type_land_record": "Land Record",
+  "doc_type_ration_card": "Ration Card",
+  "doc_type_caste_certificate": "Caste Certificate"
 }

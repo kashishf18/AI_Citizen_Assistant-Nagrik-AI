@@ -4,6 +4,7 @@ import { useContext } from "react";
 import Home from "./pages/Home";
 import ChatScreen from "./components/ChatScreen";
 import VoiceAssistant from "./pages/VoiceAssistant";
+import DocumentChecker from "./pages/DocumentChecker";
 import LanguageToggle from "./components/LanguageToggle";
 import ContrastToggle from "./components/ContrastToggle";
 import "./index.css";
@@ -32,6 +33,7 @@ function AppContent() {
           <Route path="/" element={<Home />} />
           <Route path="/chat" element={<ChatScreen />} />
           <Route path="/voice" element={<VoiceAssistant />} />
+          <Route path="/documents" element={<DocumentChecker />} />
         </Routes>
       </main>
     </div>

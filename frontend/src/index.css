@@ -429,3 +429,180 @@ body {
   padding: var(--spacing-md);
   text-align: center;
 }
+
+/* ── Document Checker Screen ── */
+.document-checker-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--spacing-md);
+  gap: var(--spacing-md);
+}
+
+.doc-checker-title {
+  font-size: 1.4rem;
+  font-weight: bold;
+}
+
+/* Disclaimer banner — prominent, bordered, always visible (trust requirement) */
+.disclaimer-banner {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: flex-start;
+  background-color: #fff3cd;
+  border: 2px solid #ffc107;
+  border-radius: 8px;
+  padding: var(--spacing-md);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+[data-theme="high-contrast"] .disclaimer-banner {
+  background-color: #000;
+  border-color: var(--color-confidence-medium);
+  color: var(--color-text);
+}
+
+.disclaimer-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+/* Scheme selector */
+.scheme-selector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.scheme-label {
+  font-weight: bold;
+}
+
+.scheme-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.scheme-btn {
+  background-color: var(--color-secondary);
+  color: var(--color-secondary-text);
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.scheme-btn--active {
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
+}
+
+/* Upload tiles */
+.doc-tiles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.doc-upload-tile {
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.doc-upload-tile--done {
+  border-color: var(--color-confidence-high);
+  background-color: rgba(25, 135, 84, 0.05);
+}
+
+[data-theme="high-contrast"] .doc-upload-tile--done {
+  background-color: #001a00;
+}
+
+.doc-upload-btn {
+  background-color: var(--color-secondary);
+  color: var(--color-secondary-text);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 1rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.doc-tile-status {
+  font-size: 0.9rem;
+  color: var(--color-secondary-text);
+}
+
+.doc-tile-status--error {
+  color: var(--color-confidence-low);
+}
+
+.extracted-fields {
+  list-style: none;
+  padding: 0;
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field-key {
+  font-weight: bold;
+  text-transform: capitalize;
+}
+
+/* Missing docs / success */
+.missing-docs-summary {
+  margin-top: var(--spacing-sm);
+}
+
+.missing-docs-list {
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-secondary);
+}
+
+.missing-label {
+  font-weight: bold;
+  margin-bottom: var(--spacing-sm);
+}
+
+.missing-docs-list ul {
+  padding-left: var(--spacing-md);
+}
+
+.all-complete-banner {
+  background-color: rgba(25, 135, 84, 0.1);
+  border: 2px solid var(--color-confidence-high);
+  border-radius: 8px;
+  padding: var(--spacing-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+[data-theme="high-contrast"] .all-complete-banner {
+  background-color: #001a00;
+}
+
+.all-complete-text {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: var(--color-confidence-high);
+}
+
+.completeness-reminder {
+  font-size: 0.85rem;
+  color: var(--color-secondary-text);
+}

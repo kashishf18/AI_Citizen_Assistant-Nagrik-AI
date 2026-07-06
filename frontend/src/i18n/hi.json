@@ -22,5 +22,19 @@
   "repeat": "दोहराएं",
   "slow_speed": "धीमा",
   "stop": "रोकें",
-  "listening_placeholder": "सुन रहा हूँ..."
+  "listening_placeholder": "सुन रहा हूँ...",
+  "document_checker_title": "दस्तावेज़ जांचकर्ता",
+  "document_checker_disclaimer": "यह केवल पूर्णता की जांच करता है — यह पात्रता की पुष्टि नहीं करता है।",
+  "select_scheme": "योजना चुनें",
+  "processing": "प्रसंस्करण हो रहा है...",
+  "upload_failed": "अपलोड विफल हुआ। पुनः प्रयास करें।",
+  "missing_documents_label": "अनुपस्थित दस्तावेज़",
+  "all_documents_complete": "सभी आवश्यक दस्तावेज़ मिल गए!",
+  "completeness_not_eligibility_reminder": "नोट: दस्तावेज़ पहचान पात्रता की गारंटी नहीं है।",
+  "upload": "अपलोड करें",
+  "doc_type_aadhaar": "आधार कार्ड",
+  "doc_type_income_certificate": "आय प्रमाण पत्र",
+  "doc_type_land_record": "भूमि अभिलेख",
+  "doc_type_ration_card": "राशन कार्ड",
+  "doc_type_caste_certificate": "जाति प्रमाण पत्र"
 }

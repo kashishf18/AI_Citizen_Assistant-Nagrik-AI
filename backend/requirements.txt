@@ -31,3 +31,13 @@ rank_bm25>=0.2.2
 pypdf>=4.2.0
 langchain-text-splitters>=0.2.0
 fpdf2>=2.7.9  # For generating mock PDFs
+
+# Phase 5: OCR Document Completeness Checker
+# NOTE: pytesseract is a Python wrapper; Tesseract itself is a SYSTEM dependency:
+#   Linux:   sudo apt-get install tesseract-ocr tesseract-ocr-hin
+#   Windows: https://github.com/UB-Mannheim/tesseract/wiki (add install dir to PATH)
+#   macOS:   brew install tesseract tesseract-lang
+# See README.md for full setup instructions.
+pytesseract>=0.3.10
+Pillow>=10.3.0
+python-multipart>=0.0.9  # Required by FastAPI for Form/File uploads
