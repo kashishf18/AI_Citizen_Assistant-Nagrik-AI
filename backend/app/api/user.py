@@ -158,3 +158,45 @@ async def dashboard(user_id: str = Depends(get_or_create_user)):
         })
 
     return {"saved_schemes": saved_schemes, "chat_history": history}
+
+
+# ---------------------------------------------------------------------------
+# Account Migration
+# ---------------------------------------------------------------------------
+
+class MigrateGuestRequest(BaseModel):
+    guest_id: str
+
+@router.post("/migrate-guest")
+async def migrate_guest_data(
+    request: MigrateGuestRequest,
+    user_id: str = Depends(get_or_create_user)
+):
+    """Reassign guest data to the authenticated user's uuid."""
+    supabase = get_supabase_client()
+    
+    # Find the old guest user_id
+    existing = supabase.table("users").select("id").eq("guest_id", request.guest_id).execute()
+    if not existing.data:
+        return {"migrated": {}}
+        
+    old_user_id = existing.data[0]["id"]
+    
+    tables = ["chat_sessions", "saved_schemes", "feedback"]
+    updated = {}
+    for table in tables:
+        # Supabase update doesn't return count easily in all SDK versions, but we execute it
+        try:
+            res = supabase.table(table).update({"user_id": user_id}).eq("user_id", old_user_id).execute()
+            updated[table] = len(res.data) if hasattr(res, 'data') and res.data else 0
+        except Exception as e:
+            logger.warning(f"Failed to migrate {table}: {e}")
+            
+    # Clean up old guest user
+    try:
+        supabase.table("users").delete().eq("id", old_user_id).execute()
+    except Exception:
+        pass
+        
+    return {"migrated": updated}
+

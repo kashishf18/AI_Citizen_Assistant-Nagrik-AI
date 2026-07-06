@@ -16,10 +16,30 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [guestId] = useState(getOrCreateGuestId);
 
-  useEffect(() => {
+    useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
       setSession(currentSession);
+      
+      // Phase 9: Guest migration
+      if (_event === 'SIGNED_IN' && currentSession) {
+        const storedGuestId = localStorage.getItem("guest_user_id");
+        if (storedGuestId) {
+          try {
+            await fetch("http://localhost:8000/api/user/migrate-guest", {
+              method: "POST",
+              headers: { 
+                "Content-Type": "application/json", 
+                Authorization: `Bearer ${currentSession.access_token}` 
+              },
+              body: JSON.stringify({ guest_id: storedGuestId }),
+            });
+            localStorage.removeItem("guest_user_id");
+          } catch (e) {
+            console.error("Migration failed:", e);
+          }
+        }
+      }
     });
     return () => listener.subscription.unsubscribe();
   }, []);
