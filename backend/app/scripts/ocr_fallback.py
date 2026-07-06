@@ -1,16 +1,10 @@
 import base64
-try:
-    from app.core.llm_client import gemini_vision_call
-except ImportError:
-    # We will implement gemini_vision_call in step 4
-    async def gemini_vision_call(*args, **kwargs):
-        raise NotImplementedError()
-
+from app.core.llm_client import gemini_vision_call
 import pytesseract
 from PIL import Image
 import io
 
-async def ocr_page_image(image_bytes: bytes, use_llm_ocr: bool = False) -> str:
+async def ocr_page_image(image_bytes: bytes, use_llm_ocr: bool = True) -> str:
     if use_llm_ocr:
         try:
             b64 = base64.b64encode(image_bytes).decode()

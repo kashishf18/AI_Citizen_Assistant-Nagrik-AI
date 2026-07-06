@@ -28,6 +28,8 @@ except ImportError:
 
 import io
 import logging
+import asyncio
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +50,18 @@ def extract_text(image_bytes: bytes) -> str:
         return ""
 
     try:
+        # Phase 9: LLM OCR fallback
+        if getattr(settings, "ENABLE_LLM_OCR", False):
+            try:
+                from app.scripts.ocr_fallback import ocr_page_image
+                import nest_asyncio
+                nest_asyncio.apply()
+                loop = asyncio.get_event_loop()
+                text = loop.run_until_complete(ocr_page_image(image_bytes, use_llm_ocr=True))
+                return text
+            except Exception as e:
+                logger.warning(f"LLM OCR failed, falling back to tesseract: {e}")
+
         image = Image.open(io.BytesIO(image_bytes))
         # Grayscale conversion improves accuracy on phone-camera photos of documents
         # by normalising uneven lighting without altering the character shapes.

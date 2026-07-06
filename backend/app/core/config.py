@@ -40,7 +40,10 @@ class Settings(BaseSettings):
     SUPABASE_URL: Optional[str] = None
     SUPABASE_ANON_KEY: Optional[str] = None   # safe for frontend (public)
     # ⚠️  SERVICE ROLE KEY — backend only, bypasses RLS. NEVER expose to frontend.
-    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+    SUPABASE_SERVICE_ROLE_KEY: str | None = None
+    
+    # Phase 9: LLM OCR Fallback
+    ENABLE_LLM_OCR: bool = False
     # Legacy alias kept for backward compatibility (Phase 1 used SUPABASE_KEY)
     SUPABASE_KEY: Optional[str] = None
 
