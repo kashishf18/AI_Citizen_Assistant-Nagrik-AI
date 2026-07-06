@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useContext } from "react";
+import { AuthContext } from "../context/AuthContext";
 import AdminDocList from "../components/AdminDocList";
 import AnalyticsDashboard from "../components/AnalyticsDashboard";
 import FeedbackExportPanel from "../components/FeedbackExportPanel";
 
 export default function Admin() {
+  const { session } = useContext(AuthContext);
   const [secret, setSecret] = useState(sessionStorage.getItem("adminSecret") || "");
-  const [unlocked, setUnlocked] = useState(!!sessionStorage.getItem("adminSecret"));
+  const [unlocked, setUnlocked] = useState(!!sessionStorage.getItem("adminSecret") || !!session);
   const [activeTab, setActiveTab] = useState("documents");
 
   const handleLogin = (e) => {
@@ -42,7 +44,7 @@ export default function Admin() {
     <div style={{ padding: 20, height: "100%", display: "flex", flexDirection: "column", gap: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h2>Admin Panel</h2>
-        <button className="btn-secondary" onClick={handleLogout}>Lock</button>
+        {!session && <button className="btn-secondary" onClick={handleLogout}>Lock</button>}
       </div>
 
       <div style={{ display: "flex", gap: 10 }}>
@@ -67,9 +69,9 @@ export default function Admin() {
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", border: "1px solid var(--color-border)", padding: 20, borderRadius: 8 }}>
-        {activeTab === "documents" && <AdminDocList secret={secret} />}
-        {activeTab === "analytics" && <AnalyticsDashboard secret={secret} />}
-        {activeTab === "feedback" && <FeedbackExportPanel secret={secret} />}
+        {activeTab === "documents" && <AdminDocList secret={secret} token={session?.access_token} />}
+        {activeTab === "analytics" && <AnalyticsDashboard secret={secret} token={session?.access_token} />}
+        {activeTab === "feedback" && <FeedbackExportPanel secret={secret} token={session?.access_token} />}
       </div>
     </div>
   );

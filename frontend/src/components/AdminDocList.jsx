@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
-export default function AdminDocList({ secret }) {
+export default function AdminDocList({ secret, token }) {
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reindexing, setReindexing] = useState(false);
@@ -10,9 +10,10 @@ export default function AdminDocList({ secret }) {
 
   const fetchDocs = () => {
     setLoading(true);
-    fetch(`${API_BASE_URL}/api/admin/documents`, {
-      headers: { "X-Admin-Secret": secret }
-    })
+    const headers = { "X-Admin-Secret": secret };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    fetch(`${API_BASE_URL}/api/admin/documents`, { headers })
       .then(r => {
         if (!r.ok) throw new Error("Auth failed");
         return r.json();
@@ -24,7 +25,7 @@ export default function AdminDocList({ secret }) {
 
   useEffect(() => {
     fetchDocs();
-  }, [secret]);
+  }, [secret, token]);
 
   const handleUpload = async (e) => {
     const file = e.target.files[0];
@@ -33,9 +34,12 @@ export default function AdminDocList({ secret }) {
     formData.append("file", file);
 
     try {
+      const headers = { "X-Admin-Secret": secret };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
       const res = await fetch(`${API_BASE_URL}/api/admin/upload-pdf`, {
         method: "POST",
-        headers: { "X-Admin-Secret": secret },
+        headers,
         body: formData,
       });
       if (res.ok) fetchDocs();
@@ -49,9 +53,12 @@ export default function AdminDocList({ secret }) {
   const handleDelete = async (filename) => {
     if (!confirm(`Delete ${filename}?`)) return;
     try {
+      const headers = { "X-Admin-Secret": secret };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
       const res = await fetch(`${API_BASE_URL}/api/admin/documents/${filename}`, {
         method: "DELETE",
-        headers: { "X-Admin-Secret": secret },
+        headers,
       });
       if (res.ok) fetchDocs();
       else alert("Delete failed");
@@ -63,9 +70,12 @@ export default function AdminDocList({ secret }) {
   const handleReindex = async () => {
     setReindexing(true);
     try {
+      const headers = { "X-Admin-Secret": secret };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
       const res = await fetch(`${API_BASE_URL}/api/admin/reindex`, {
         method: "POST",
-        headers: { "X-Admin-Secret": secret },
+        headers,
       });
       if (res.ok) {
         alert("Reindex complete!");

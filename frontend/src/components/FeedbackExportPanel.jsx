@@ -3,19 +3,20 @@ import * as json2csv from "json2csv";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
-export default function FeedbackExportPanel({ secret }) {
+export default function FeedbackExportPanel({ secret, token }) {
   const [feedback, setFeedback] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/admin/feedback/export`, {
-      headers: { "X-Admin-Secret": secret }
-    })
+    const headers = { "X-Admin-Secret": secret };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    fetch(`${API_BASE_URL}/api/admin/feedback/export`, { headers })
       .then(r => r.json())
       .then(d => setFeedback(d.feedback || []))
       .catch(e => console.error(e))
       .finally(() => setLoading(false));
-  }, [secret]);
+  }, [secret, token]);
 
   const handleExport = () => {
     if (feedback.length === 0) return alert("No data to export");

@@ -2,19 +2,20 @@ import { useState, useEffect } from "react";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
-export default function AnalyticsDashboard({ secret }) {
+export default function AnalyticsDashboard({ secret, token }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/admin/analytics`, {
-      headers: { "X-Admin-Secret": secret }
-    })
+    const headers = { "X-Admin-Secret": secret };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    fetch(`${API_BASE_URL}/api/admin/analytics`, { headers })
       .then(r => r.json())
       .then(d => setData(d))
       .catch(e => console.error(e))
       .finally(() => setLoading(false));
-  }, [secret]);
+  }, [secret, token]);
 
   if (loading) return <p>Loading analytics...</p>;
   if (!data) return <p>Failed to load analytics.</p>;

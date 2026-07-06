@@ -125,9 +125,46 @@ async def try_get_user(
         return None
 
 
-async def require_admin(x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret")):
-    """Admin panel gate."""
-    from app.core.config import settings
-    if not settings.ADMIN_SECRET or x_admin_secret != settings.ADMIN_SECRET:
-        raise HTTPException(403, "Invalid admin credentials")
-    return True
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+security_scheme = HTTPBearer(auto_error=False)
+
+def require_admin(role: str = "viewer"):
+    async def _require_admin(
+        creds: HTTPAuthorizationCredentials | None = Depends(security_scheme),
+        x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret")
+    ):
+        """Admin panel gate supporting JWT RBAC or legacy ADMIN_SECRET."""
+        from app.core.config import settings
+        
+        # Fallback to ADMIN_SECRET if provided (legacy)
+        if settings.ADMIN_SECRET and x_admin_secret == settings.ADMIN_SECRET:
+            return {"role": "super_admin", "email": "admin_secret_user"}
+            
+        if not creds:
+            raise HTTPException(401, "Authentication required")
+            
+        supabase = get_supabase_client()
+        try:
+            auth_response = supabase.auth.get_user(creds.credentials)
+            auth_user = auth_response.user
+        except Exception as exc:
+            logger.warning("JWT verification failed in admin gate: %s", exc)
+            raise HTTPException(401, "Invalid or expired session token")
+            
+        email = auth_user.email
+        if not email:
+            raise HTTPException(403, "User email not available")
+            
+        admin_row = supabase.table("admins").select("*").eq("email", email).execute()
+        if not admin_row.data:
+            raise HTTPException(403, "Not an admin")
+            
+        user_role = admin_row.data[0]["role"]
+        roles_order = {"viewer": 0, "editor": 1, "super_admin": 2}
+        
+        if roles_order.get(user_role, -1) < roles_order.get(role, 0):
+            raise HTTPException(403, f"Insufficient role. Requires {role}")
+            
+        return admin_row.data[0]
+        
+    return _require_admin

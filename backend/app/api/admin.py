@@ -5,12 +5,12 @@ from app.core.security import require_admin
 from app.db.supabase_client import get_supabase_client
 from app.scripts.build_index import build_index
 
-router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 RAW_PDF_DIR = "data/raw_pdfs"
 
 
-@router.post("/upload-pdf")
+@router.post("/upload-pdf", dependencies=[Depends(require_admin("editor"))])
 async def upload_pdf(file: UploadFile = File(...)):
     if not file.filename.endswith(".pdf"):
         raise HTTPException(400, "Only PDF files are accepted")
@@ -31,7 +31,7 @@ async def upload_pdf(file: UploadFile = File(...)):
     return {"status": "uploaded", "filename": file.filename, "note": "Run /reindex to activate this document"}
 
 
-@router.delete("/documents/{filename}")
+@router.delete("/documents/{filename}", dependencies=[Depends(require_admin("editor"))])
 async def delete_document(filename: str):
     path = os.path.join(RAW_PDF_DIR, filename)
     if os.path.exists(path):
@@ -44,7 +44,7 @@ async def delete_document(filename: str):
     return {"status": "deleted", "filename": filename, "note": "Run /reindex to rebuild the vector index without this document"}
 
 
-@router.post("/reindex")
+@router.post("/reindex", dependencies=[Depends(require_admin("editor"))])
 async def reindex():
     try:
         result = build_index()
@@ -62,7 +62,7 @@ async def reindex():
         raise HTTPException(500, f"Reindex failed: {e}")
 
 
-@router.get("/analytics")
+@router.get("/analytics", dependencies=[Depends(require_admin("viewer"))])
 async def analytics():
     supabase = get_supabase_client()
     if not supabase:
@@ -106,7 +106,7 @@ async def analytics():
     }
 
 
-@router.get("/documents")
+@router.get("/documents", dependencies=[Depends(require_admin("viewer"))])
 async def get_documents():
     supabase = get_supabase_client()
     if not supabase:
@@ -116,7 +116,7 @@ async def get_documents():
     return {"documents": docs.data}
 
 
-@router.get("/feedback/export")
+@router.get("/feedback/export", dependencies=[Depends(require_admin("viewer"))])
 async def export_feedback():
     supabase = get_supabase_client()
     if not supabase:
