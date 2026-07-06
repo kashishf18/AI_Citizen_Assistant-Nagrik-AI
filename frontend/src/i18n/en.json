@@ -75,5 +75,18 @@
   "occ_business_owner": "Business Owner",
   "occ_salaried": "Salaried Employee",
   "occ_unemployed": "Unemployed",
-  "occ_other": "Other"
+  "occ_other": "Other",
+  "sign_in_google": "Sign in with Google",
+  "continue_as_guest": "Continue as Guest",
+  "sign_out": "Sign out",
+  "guest_mode_notice": "Guest mode saves data locally. Sign in to sync across devices.",
+  "dashboard_title": "Your Dashboard",
+  "tab_saved_schemes": "Saved Schemes",
+  "tab_checklist": "Checklist",
+  "tab_history": "History",
+  "tab_profile": "Profile",
+  "remove": "Remove",
+  "no_saved_schemes": "No saved schemes yet.",
+  "no_history": "No chat history.",
+  "saved": "Saved"
 }

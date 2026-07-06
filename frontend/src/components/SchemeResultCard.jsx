@@ -1,6 +1,9 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
+import { AuthContext } from "../context/AuthContext";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 const CATEGORY_ICON = {
   agriculture: "🌾",
@@ -18,8 +21,10 @@ const CATEGORY_ICON = {
  */
 export default function SchemeResultCard({ scheme, compareList, onCompareToggle }) {
   const { t } = useContext(AppContext);
+  const { authHeaders } = useContext(AuthContext);
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
+  const [isSaved, setIsSaved] = useState(false); // Optimistic UI for save
 
   const icon = scheme.icon || CATEGORY_ICON[scheme.category] || "📋";
   const inCompare = compareList.includes(scheme.id);
@@ -30,6 +35,20 @@ export default function SchemeResultCard({ scheme, compareList, onCompareToggle 
     if (!inCompare && compareList.length + 1 >= 2) {
       // Navigate to compare screen once at least 2 schemes selected
       navigate("/compare", { state: { schemeIds: [...compareList, scheme.id] } });
+    }
+  };
+
+  const handleSave = async () => {
+    setIsSaved(true);
+    try {
+      await fetch(`${API_BASE_URL}/api/user/saved-schemes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({ scheme_id: scheme.id }),
+      });
+    } catch (err) {
+      console.error("Save failed", err);
+      setIsSaved(false);
     }
   };
 
@@ -49,15 +68,14 @@ export default function SchemeResultCard({ scheme, compareList, onCompareToggle 
 
       {/* Action buttons */}
       <div className="card-actions">
-        {/* Save — disabled, Phase 7 */}
         <button
-          className="card-btn card-btn--disabled"
-          disabled
-          title={t("coming_soon")}
+          className={`card-btn ${isSaved ? "card-btn--active" : ""}`}
+          onClick={handleSave}
+          disabled={isSaved}
           aria-label={t("save")}
           style={{ minHeight: 48 }}
         >
-          💾 {t("save")}
+          {isSaved ? `✅ ${t("saved") || "Saved"}` : `💾 ${t("save")}`}
         </button>
 
         {/* Compare */}

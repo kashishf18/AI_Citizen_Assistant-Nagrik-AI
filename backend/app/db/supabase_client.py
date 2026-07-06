@@ -1,14 +1,11 @@
 """
-db/supabase_client.py — Lazy Supabase client initialisation.
+db/supabase_client.py — Supabase client (Phase 7: fleshed out from Phase 1 stub).
 
-The client is NOT instantiated at import time; this means the backend will
-boot cleanly in Phase 1 even if SUPABASE_URL / SUPABASE_KEY are absent from
-the environment. A warning is logged instead of raising an exception.
+Backend uses the SERVICE ROLE KEY (bypasses RLS, full DB access).
+The ANON KEY is only for the frontend — never import it here.
 
-Usage (from Phase 2 onward):
-    from app.db.supabase_client import get_supabase_client
-    client = get_supabase_client()
-    data = client.table("schemes").select("*").execute()
+Security invariant: SUPABASE_SERVICE_ROLE_KEY must never be exposed
+in any API response, log line, or frontend bundle.
 """
 
 import logging
@@ -16,58 +13,65 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# Will be populated on first call to get_supabase_client()
 _client = None
 
 
 def get_supabase_client():
     """
-    Return the Supabase client, initialising it on first call.
+    Return the Supabase admin client (service role key), initialising lazily.
 
-    Returns None (with a warning) if the required env vars are not set —
-    this prevents crashes during Phase 1 scaffolding and local dev without
-    a live Supabase project.
+    Returns None with a warning if credentials are absent — this allows the
+    app to boot in dev/test without a live Supabase project, and ensures all
+    callers handle the None case gracefully (fail-soft pattern).
     """
     global _client
 
     if _client is not None:
         return _client
 
-    # Import here so the module can be imported even if supabase is not installed
     try:
-        from supabase import create_client, Client  # noqa: F401
+        from supabase import create_client
         from app.core.config import settings
 
-        if not settings.SUPABASE_URL or not settings.SUPABASE_KEY:
+        url = settings.SUPABASE_URL
+        # Prefer the explicit service-role key; fall back to legacy SUPABASE_KEY
+        key = settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_KEY
+
+        if not url or not key:
             logger.warning(
-                "SUPABASE_URL or SUPABASE_KEY is not set. "
-                "Supabase client will not be initialised until both are provided. "
-                "This is expected in Phase 1."
+                "SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY not set — "
+                "Supabase client will not be initialised. "
+                "Auth and persistence features will be unavailable until "
+                "real credentials are provided in .env."
             )
             return None
 
-        _client = create_client(settings.SUPABASE_URL, settings.SUPABASE_KEY)
-        logger.info("Supabase client initialised successfully.")
+        _client = create_client(url, key)
+        logger.info("Supabase admin client initialised (service role).")
         return _client
 
     except ImportError:
-        logger.warning(
-            "supabase-py is not installed. Install it with: pip install supabase"
-        )
+        logger.warning("supabase-py not installed. Run: pip install supabase")
         return None
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.error("Failed to initialise Supabase client: %s", exc)
         return None
 
 
-def check_connection() -> dict:
-    """
-    Placeholder connection-health check.
+def reset_client() -> None:
+    """Force re-initialisation (used in tests that swap credentials)."""
+    global _client
+    _client = None
 
-    Phase 2+ will replace this with a real ping (e.g. a lightweight SELECT 1).
-    """
+
+def check_connection() -> dict:
+    """Lightweight liveness probe for the Supabase connection."""
     client = get_supabase_client()
     if client is None:
-        return {"connected": False, "reason": "Supabase client not initialised"}
-    # TODO (Phase 2): perform a real health query against Supabase
-    return {"connected": True, "reason": "Client initialised — query not yet implemented"}
+        return {"connected": False, "reason": "Supabase client not initialised — check credentials"}
+    try:
+        # Cheap query: fetch 0 rows from users table to confirm connectivity
+        client.table("users").select("id").limit(0).execute()
+        return {"connected": True}
+    except Exception as exc:  # noqa: BLE001
+        return {"connected": False, "reason": str(exc)}

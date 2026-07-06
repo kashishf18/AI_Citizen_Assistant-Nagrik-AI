@@ -7,8 +7,10 @@ import VoiceAssistant from "./pages/VoiceAssistant";
 import DocumentChecker from "./pages/DocumentChecker";
 import Eligibility from "./pages/Eligibility";
 import SchemeCompare from "./pages/SchemeCompare";
+import Dashboard from "./pages/Dashboard";
 import LanguageToggle from "./components/LanguageToggle";
 import ContrastToggle from "./components/ContrastToggle";
+import { AuthProvider } from "./context/AuthContext";
 import "./index.css";
 
 function Header() {
@@ -19,6 +21,7 @@ function Header() {
         {t("app_title")}
       </Link>
       <div className="header-toggles">
+        <Link to="/dashboard" className="dashboard-link">📊</Link>
         <ContrastToggle />
         <LanguageToggle />
       </div>
@@ -38,6 +41,7 @@ function AppContent() {
           <Route path="/documents" element={<DocumentChecker />} />
           <Route path="/eligibility" element={<Eligibility />} />
           <Route path="/compare" element={<SchemeCompare />} />
+          <Route path="/dashboard" element={<Dashboard />} />
         </Routes>
       </main>
     </div>
@@ -47,9 +51,11 @@ function AppContent() {
 export default function App() {
   return (
     <AppProvider>
-      <BrowserRouter>
-        <AppContent />
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppContent />
+        </BrowserRouter>
+      </AuthProvider>
     </AppProvider>
   );
 }

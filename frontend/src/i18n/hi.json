@@ -75,5 +75,18 @@
   "occ_business_owner": "व्यवसायी",
   "occ_salaried": "नौकरीपेशा",
   "occ_unemployed": "बेरोज़गार",
-  "occ_other": "अन्य"
+  "occ_other": "अन्य",
+  "sign_in_google": "Google के साथ साइन इन करें",
+  "continue_as_guest": "अतिथि के रूप में जारी रखें",
+  "sign_out": "साइन आउट करें",
+  "guest_mode_notice": "अतिथि मोड डेटा को स्थानीय रूप से सहेजता है। उपकरणों में सिंक करने के लिए साइन इन करें।",
+  "dashboard_title": "आपका डैशबोर्ड",
+  "tab_saved_schemes": "सहेजी गई योजनाएं",
+  "tab_checklist": "चेकलिस्ट",
+  "tab_history": "इतिहास",
+  "tab_profile": "प्रोफ़ाइल",
+  "remove": "हटाएं",
+  "no_saved_schemes": "अभी तक कोई सहेजी गई योजना नहीं है।",
+  "no_history": "कोई चैट इतिहास नहीं।",
+  "saved": "सहेजा गया"
 }

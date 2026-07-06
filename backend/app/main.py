@@ -65,11 +65,13 @@ from app.api.chat import router as chat_router
 from app.api.voice import router as voice_router
 from app.api.documents import router as documents_router
 from app.api.eligibility import router as eligibility_router
+from app.api.user import router as user_router
 
 app.include_router(chat_router, prefix="/api")
 app.include_router(voice_router)
 app.include_router(documents_router)
 app.include_router(eligibility_router)
+app.include_router(user_router)
 
 @app.get("/", tags=["root"], summary="API info")
 

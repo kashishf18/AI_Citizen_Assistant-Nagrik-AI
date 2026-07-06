@@ -1,9 +1,12 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useContext } from "react";
+import { AuthContext } from "../context/AuthContext";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 export function useChat() {
+  const { authHeaders } = useContext(AuthContext);
   const [messages, setMessages] = useState([]); // { id, role: 'user'|'assistant', text, data? }
+  const [sessionId, setSessionId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -18,8 +21,8 @@ export function useChat() {
     try {
       const res = await fetch(`${API_BASE_URL}/api/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, language }),
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({ message: text, language, session_id: sessionId }),
       });
 
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
@@ -32,6 +35,9 @@ export function useChat() {
         text: data.answer,
         data, // full response: sources, confidence, abstained, language
       };
+      if (data.session_id) {
+        setSessionId(data.session_id);
+      }
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");

@@ -1,5 +1,6 @@
 import re
-from fastapi import APIRouter
+import logging
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from typing import List, Optional
 
@@ -7,17 +8,23 @@ from app.rag.query_rewriter import rewrite_query
 from app.rag.retriever import retrieve
 from app.rag.reranker import rerank
 from app.rag.generator import generate_answer
+from app.core.security import try_get_user
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
 
 class ChatRequest(BaseModel):
     message: str
     language: Optional[str] = None
+    session_id: Optional[str] = None  # frontend may pass an existing session ID
+
 
 class SourceItem(BaseModel):
     document: str
     page: int
     confidence: float
+
 
 class ChatResponse(BaseModel):
     answer: str
@@ -25,69 +32,123 @@ class ChatResponse(BaseModel):
     sources: List[SourceItem]
     confidence: str
     abstained: bool
+    session_id: Optional[str] = None  # echoed back so frontend can track conversation
+
 
 def detect_language(text: str) -> str:
-    """
-    Simple heuristic to detect Hindi vs English based on Devanagari unicode range.
-    """
+    """Simple heuristic to detect Hindi vs English based on Devanagari unicode range."""
     devanagari_pattern = re.compile(r'[\u0900-\u097F]')
     if devanagari_pattern.search(text):
         return "hi"
     return "en"
 
+
+def _persist_chat(
+    user_id: str,
+    session_id: Optional[str],
+    user_message: str,
+    assistant_answer: str,
+    sources: List[SourceItem],
+) -> Optional[str]:
+    """
+    Persist chat messages to Supabase.
+    Fail-soft: returns None on any error so the caller never blocks on this.
+    Returns the session_id (created or reused) on success.
+    """
+    try:
+        from app.db.supabase_client import get_supabase_client
+        supabase = get_supabase_client()
+        if supabase is None:
+            return None
+
+        # Reuse existing session or create one per conversation
+        if not session_id:
+            new_session = (
+                supabase.table("chat_sessions")
+                .insert({"user_id": user_id})
+                .execute()
+            )
+            session_id = new_session.data[0]["id"]
+
+        sources_json = [s.dict() for s in sources]
+        supabase.table("chat_messages").insert([
+            {"session_id": session_id, "role": "user", "content": user_message},
+            {"session_id": session_id, "role": "assistant", "content": assistant_answer, "sources": sources_json},
+        ]).execute()
+
+        return session_id
+
+    except Exception as exc:  # noqa: BLE001
+        # Persistence failure must never break the core chat feature
+        logger.warning("Chat persistence failed (fail-soft): %s", exc)
+        return None
+
+
 @router.post("/chat", response_model=ChatResponse, tags=["RAG"])
-async def chat_endpoint(request: ChatRequest):
+async def chat_endpoint(
+    request: ChatRequest,
+    user_id: Optional[str] = Depends(try_get_user),
+):
     # 1. Determine language
     language = request.language if request.language else detect_language(request.message)
-    
+
     # 2. Rewrite query (pass-through for now)
     rewritten_query = rewrite_query(request.message)
-    
+
     # 3. Retrieve candidates (BM25 + Vector + RRF)
-    # Get top 20 candidates for reranking
     candidates = retrieve(rewritten_query, top_k=20)
-    
+
     # 4. Rerank
-    # Keep top 3 to 5 chunks for LLM context
     rerank_result = rerank(rewritten_query, candidates, top_k=5)
-    
+
     # 5. Handle Abstention
     if rerank_result["abstained"]:
-        abstain_msg = "मुझे आधिकारिक स्रोतों में यह जानकारी नहीं मिली।" if language == "hi" else "I could not find this information in the official sources."
+        abstain_msg = (
+            "मुझे आधिकारिक स्रोतों में यह जानकारी नहीं मिली।"
+            if language == "hi"
+            else "I could not find this information in the official sources."
+        )
         return ChatResponse(
             answer=abstain_msg,
             language=language,
             sources=[],
             confidence="low",
-            abstained=True
+            abstained=True,
         )
-        
+
     top_chunks = rerank_result["chunks"]
-    
-    # 6. Extract Sources
-    # We want unique document/page combinations
+
+    # 6. Extract Sources (unique document/page combinations)
     sources_dict = {}
     for chunk in top_chunks:
         doc = chunk["metadata"]["filename"]
         page = chunk["metadata"]["page_num"]
         score = chunk["rerank_score"]
-        
-        # Normalize score for display (sigmoid-like or raw, here we just pass raw score or cap it)
-        # BGE reranker scores are raw logits, usually around -5 to +5. Let's normalize loosely.
-        # But for now, we'll just pass the raw score as per contract simplicity.
         key = f"{doc}_{page}"
         if key not in sources_dict:
             sources_dict[key] = SourceItem(document=doc, page=page, confidence=round(score, 2))
-    
+
     sources = list(sources_dict.values())
-    
+
     # 7. Generate grounded answer
     answer = generate_answer(rewritten_query, language, top_chunks)
-    
+
+    # 8. Persist (fail-soft — never block the response on this)
+    returned_session_id = None
+    if user_id:
+        returned_session_id = _persist_chat(
+            user_id=user_id,
+            session_id=request.session_id,
+            user_message=request.message,
+            assistant_answer=answer,
+            sources=sources,
+        )
+
     return ChatResponse(
         answer=answer,
         language=language,
         sources=sources,
         confidence=rerank_result["confidence"],
-        abstained=False
+        abstained=False,
+        session_id=returned_session_id,
     )

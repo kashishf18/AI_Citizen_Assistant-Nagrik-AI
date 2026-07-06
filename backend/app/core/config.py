@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # Supabase ------------------------------------------------------------------
     # Required in production; optional in Phase 1 (app boots without them)
     SUPABASE_URL: Optional[str] = None
+    SUPABASE_ANON_KEY: Optional[str] = None   # safe for frontend (public)
+    # ⚠️  SERVICE ROLE KEY — backend only, bypasses RLS. NEVER expose to frontend.
+    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+    # Legacy alias kept for backward compatibility (Phase 1 used SUPABASE_KEY)
     SUPABASE_KEY: Optional[str] = None
 
     # Google Gemini (used from Phase 2 onward for LLM calls) -------------------
