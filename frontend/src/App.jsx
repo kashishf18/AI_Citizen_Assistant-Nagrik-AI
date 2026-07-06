@@ -1,0 +1,47 @@
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { AppProvider, AppContext } from "./context/AppContext";
+import { useContext } from "react";
+import Home from "./pages/Home";
+import ChatScreen from "./components/ChatScreen";
+import LanguageToggle from "./components/LanguageToggle";
+import ContrastToggle from "./components/ContrastToggle";
+import "./index.css";
+
+function Header() {
+  const { t } = useContext(AppContext);
+  return (
+    <header className="app-header">
+      <Link to="/" className="header-title" aria-label="Home">
+        {t("app_title")}
+      </Link>
+      <div className="header-toggles">
+        <ContrastToggle />
+        <LanguageToggle />
+      </div>
+    </header>
+  );
+}
+
+function AppContent() {
+  return (
+    <div className="app-container">
+      <Header />
+      <main className="main-content">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/chat" element={<ChatScreen />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </AppProvider>
+  );
+}

@@ -1,0 +1,16 @@
+{
+  "app_title": "Nagrik AI",
+  "app_tagline": "Your AI Citizen Assistant",
+  "talk_to_assistant": "Talk to Assistant",
+  "type_instead": "Type instead",
+  "coming_soon": "Coming soon",
+  "chat_placeholder": "Ask about government schemes...",
+  "send": "Send",
+  "typing_indicator": "typing...",
+  "error_generic": "Something went wrong. Please try again.",
+  "retry": "Retry",
+  "confidence_high": "High Confidence",
+  "confidence_medium": "Medium Confidence",
+  "confidence_low": "Low Confidence",
+  "low_confidence_label": "Abstained (Low Confidence)"
+}

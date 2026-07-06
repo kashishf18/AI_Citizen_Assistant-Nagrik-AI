@@ -1,0 +1,33 @@
+# ===========================================================================
+# Nagrik AI — Backend Requirements
+# Phase 1: Foundation & Setup
+# ===========================================================================
+#
+# Pin versions loosely (allow patch updates) so dependabot / renovate can
+# bump them safely. Lock exact versions via `pip freeze > requirements.lock`
+# before deploying to production.
+
+# Web framework & server
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+
+# Settings / environment variable management
+pydantic-settings>=2.2.1
+python-dotenv>=1.0.1
+
+# Supabase Python client (Phase 1: imported but not actively used)
+supabase>=2.4.0
+
+# Testing
+pytest>=8.1.1
+httpx>=0.27.0          # Required by FastAPI TestClient
+pytest-asyncio>=0.23.6 # For async tests added in later phases
+
+# Phase 2: RAG Pipeline
+chromadb>=0.5.0
+google-generativeai>=0.5.0
+sentence-transformers>=2.7.0
+rank_bm25>=0.2.2
+pypdf>=4.2.0
+langchain-text-splitters>=0.2.0
+fpdf2>=2.7.9  # For generating mock PDFs

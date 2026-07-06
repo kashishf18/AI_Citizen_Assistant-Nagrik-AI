@@ -1,0 +1,88 @@
+"""
+Nagrik AI — AI Citizen Assistant
+Backend entry point (Phase 1: Foundation & Setup)
+
+This file initialises the FastAPI application, configures CORS, and mounts
+the top-level routers. No business logic lives here — keep it thin.
+"""
+
+import logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# App instance
+# ---------------------------------------------------------------------------
+app = FastAPI(
+    title="Nagrik AI — AI Citizen Assistant",
+    version="0.1.0",
+    description=(
+        "A voice-first, multilingual RAG system that turns scattered government "
+        "scheme PDFs into personalised, explainable eligibility answers — with "
+        "OCR-based document gap analysis and a citation/confidence layer to prevent "
+        "hallucination."
+    ),
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+# ---------------------------------------------------------------------------
+# CORS — allow Vite dev server + any production origins from env
+# ---------------------------------------------------------------------------
+allowed_origins: list[str] = ["http://localhost:5173"]  # Vite default
+if settings.ALLOWED_ORIGINS:
+    # Env var is a comma-separated string, e.g. "https://nagrik.vercel.app,https://api.nagrik.ai"
+    extra = [o.strip() for o in settings.ALLOWED_ORIGINS.split(",") if o.strip()]
+    allowed_origins.extend(extra)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+logger.info("CORS allowed origins: %s", allowed_origins)
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+
+from app.api.chat import router as chat_router
+app.include_router(chat_router, prefix="/api")
+
+@app.get("/", tags=["root"], summary="API info")
+
+async def root() -> dict:
+    """Return basic API metadata so callers can confirm they hit the right service."""
+    return {
+        "name": "Nagrik AI — AI Citizen Assistant Backend",
+        "version": app.version,
+        "environment": settings.ENVIRONMENT,
+        "docs": "/docs",
+        "health": "/api/health",
+    }
+
+
+@app.get("/api/health", tags=["health"], summary="Health check")
+async def health_check() -> dict:
+    """
+    Lightweight liveness probe.
+
+    Returns HTTP 200 with a fixed JSON body so load-balancers, CI pipelines,
+    and the frontend can verify the service is reachable.
+    """
+    return {"status": "ok", "service": "ai-citizen-assistant-backend"}

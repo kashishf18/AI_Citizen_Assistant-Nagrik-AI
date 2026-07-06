@@ -1,0 +1,66 @@
+# ===========================================================================
+# Nagrik AI — Docker Compose (Phase 1: local development)
+# ===========================================================================
+#
+# Usage:
+#   docker-compose up --build          # first run
+#   docker-compose up                  # subsequent runs
+#   docker-compose down                # stop and remove containers
+#
+# Services:
+#   backend   → http://localhost:8000  (FastAPI)
+#   frontend  → http://localhost:5173  (Vite / React)
+#
+# Prerequisites:
+#   - Copy backend/.env.example → backend/.env   and fill in values
+#   - Copy frontend/.env.example → frontend/.env  and fill in values
+
+version: "3.9"
+
+services:
+  # ---------------------------------------------------------------------------
+  # Backend — FastAPI
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nagrik_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      # Bind-mount source so code changes are reflected without rebuilding.
+      # Uvicorn --reload watches for changes automatically.
+      - ./backend/app:/app/app
+    # Override the CMD from the Dockerfile to enable hot-reload in dev
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Frontend — React + Vite
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nagrik_frontend
+    ports:
+      - "5173:5173"
+    env_file:
+      - ./frontend/.env
+    volumes:
+      # Bind-mount src for Vite HMR; node_modules stays inside the container
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
