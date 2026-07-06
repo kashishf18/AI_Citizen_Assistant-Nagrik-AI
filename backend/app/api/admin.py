@@ -72,12 +72,27 @@ async def analytics():
     all_messages = supabase.table("chat_messages").select("content").eq("role", "user").execute()
 
     from app.eligibility_engine.schemes_data import SCHEMES
-    scheme_mentions = {s["name"]: 0 for s in SCHEMES}
+    from app.ingestion.embedder import embed_text, cosine_similarity
+
+    scheme_catalog = {s["name"]: s["description"] for s in SCHEMES}
+    
+    # Simple in-memory cache for scheme embeddings (computed once)
+    if not hasattr(analytics, "scheme_embeddings"):
+        analytics.scheme_embeddings = {name: await embed_text(desc) for name, desc in scheme_catalog.items()}
+    
+    scores = {name: 0.0 for name in scheme_catalog}
+
     for msg in all_messages.data:
-        content_lower = (msg["content"] or "").lower()
-        for s in SCHEMES:
-            if s["name"].lower() in content_lower or s["id"] in content_lower:
-                scheme_mentions[s["name"]] += 1
+        content = msg["content"] or ""
+        if len(content.strip()) < 5:
+            continue
+        msg_emb = await embed_text(content)
+        for name, emb in analytics.scheme_embeddings.items():
+            sim = cosine_similarity(msg_emb, emb)
+            if sim > 0.55:  # relevance threshold
+                scores[name] += sim
+
+    top_schemes = sorted(scores.items(), key=lambda x: -x[1])[:5]
 
     feedback_rows = supabase.table("feedback").select("rating").execute()
     ratings = [r["rating"] for r in feedback_rows.data]
@@ -85,7 +100,7 @@ async def analytics():
 
     return {
         "total_queries": total_messages.count if hasattr(total_messages, 'count') and total_messages.count is not None else len(all_messages.data),
-        "top_schemes": sorted(scheme_mentions.items(), key=lambda x: -x[1]),
+        "top_schemes": top_schemes,
         "satisfaction_pct": satisfaction_pct,
         "total_feedback_count": len(ratings),
     }
