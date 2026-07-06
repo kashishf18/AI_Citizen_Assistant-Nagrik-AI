@@ -44,7 +44,7 @@ export function useChat() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [sessionId, authHeaders]);
 
   return { messages, isLoading, error, sendMessage };
 }

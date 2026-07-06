@@ -1,6 +1,6 @@
 import re
 import logging
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from typing import List, Optional
 
@@ -9,6 +9,7 @@ from app.rag.retriever import retrieve
 from app.rag.reranker import rerank
 from app.rag.generator import generate_answer
 from app.core.security import try_get_user
+from app.core.limiter import limiter
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -33,6 +34,7 @@ class ChatResponse(BaseModel):
     confidence: str
     abstained: bool
     session_id: Optional[str] = None  # echoed back so frontend can track conversation
+    message_id: Optional[str] = None
 
 
 def detect_language(text: str) -> str:
@@ -71,29 +73,31 @@ def _persist_chat(
             session_id = new_session.data[0]["id"]
 
         sources_json = [s.dict() for s in sources]
-        supabase.table("chat_messages").insert([
+        res = supabase.table("chat_messages").insert([
             {"session_id": session_id, "role": "user", "content": user_message},
             {"session_id": session_id, "role": "assistant", "content": assistant_answer, "sources": sources_json},
         ]).execute()
 
-        return session_id
+        return session_id, res.data[1]["id"]
 
     except Exception as exc:  # noqa: BLE001
         # Persistence failure must never break the core chat feature
         logger.warning("Chat persistence failed (fail-soft): %s", exc)
-        return None
+        return None, None
 
 
 @router.post("/chat", response_model=ChatResponse, tags=["RAG"])
+@limiter.limit("20/minute")
 async def chat_endpoint(
-    request: ChatRequest,
+    request: Request,
+    payload: ChatRequest,
     user_id: Optional[str] = Depends(try_get_user),
 ):
     # 1. Determine language
-    language = request.language if request.language else detect_language(request.message)
+    language = payload.language if payload.language else detect_language(payload.message)
 
     # 2. Rewrite query (pass-through for now)
-    rewritten_query = rewrite_query(request.message)
+    rewritten_query = rewrite_query(payload.message)
 
     # 3. Retrieve candidates (BM25 + Vector + RRF)
     candidates = retrieve(rewritten_query, top_k=20)
@@ -135,11 +139,12 @@ async def chat_endpoint(
 
     # 8. Persist (fail-soft — never block the response on this)
     returned_session_id = None
+    returned_message_id = None
     if user_id:
-        returned_session_id = _persist_chat(
+        returned_session_id, returned_message_id = _persist_chat(
             user_id=user_id,
-            session_id=request.session_id,
-            user_message=request.message,
+            session_id=payload.session_id,
+            user_message=payload.message,
             assistant_answer=answer,
             sources=sources,
         )
@@ -151,4 +156,5 @@ async def chat_endpoint(
         confidence=rerank_result["confidence"],
         abstained=False,
         session_id=returned_session_id,
+        message_id=returned_message_id,
     )

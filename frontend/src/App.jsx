@@ -8,6 +8,7 @@ import DocumentChecker from "./pages/DocumentChecker";
 import Eligibility from "./pages/Eligibility";
 import SchemeCompare from "./pages/SchemeCompare";
 import Dashboard from "./pages/Dashboard";
+import Admin from "./pages/Admin";
 import LanguageToggle from "./components/LanguageToggle";
 import ContrastToggle from "./components/ContrastToggle";
 import { AuthProvider } from "./context/AuthContext";
@@ -42,6 +43,7 @@ function AppContent() {
           <Route path="/eligibility" element={<Eligibility />} />
           <Route path="/compare" element={<SchemeCompare />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/admin" element={<Admin />} />
         </Routes>
       </main>
     </div>

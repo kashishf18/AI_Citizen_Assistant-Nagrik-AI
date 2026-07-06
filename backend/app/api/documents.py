@@ -12,8 +12,9 @@ Privacy & security design:
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Form, HTTPException, UploadFile, File
+from fastapi import APIRouter, Form, HTTPException, UploadFile, File, Request
 from pydantic import BaseModel
+from app.core.limiter import limiter
 
 from app.ocr.extractor import extract_text
 from app.ocr.document_rules import (
@@ -56,7 +57,9 @@ async def list_schemes() -> SchemesResponse:
 
 
 @router.post("/upload", response_model=UploadResponse)
+@limiter.limit("20/minute")
 async def upload_document(
+    request: Request,
     file: UploadFile = File(...),
     scheme_id: str = Form(...),
     already_uploaded: str = Form(""),  # comma-separated doc_types uploaded this session

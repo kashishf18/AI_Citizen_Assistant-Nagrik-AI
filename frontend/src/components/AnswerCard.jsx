@@ -1,6 +1,7 @@
 import SourceBadge from "./SourceBadge";
 import { useContext } from "react";
 import { AppContext } from "../context/AppContext";
+import FeedbackWidget from "./FeedbackWidget";
 
 const CONFIDENCE_COLOR = { high: "var(--color-confidence-high)", medium: "var(--color-confidence-medium)", low: "var(--color-confidence-low)" };
 
@@ -36,6 +37,7 @@ export default function AnswerCard({ message }) {
           ))}
         </div>
       )}
+      <FeedbackWidget messageId={data.message_id} />
     </div>
   );
 }

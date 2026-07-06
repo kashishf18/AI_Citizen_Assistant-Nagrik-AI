@@ -131,7 +131,29 @@ ai-citizen-assistant/
 │   │   ├── main.py            # App entry point, CORS, routes
 │   │   ├── api/               # Route modules (Phase 2+)
 │   │   ├── core/config.py     # Pydantic-settings env management
-│   │   ├── rag/               # RAG pipeline (Phase 2+)
+│   │   ├── rag/               ## Known Limitations (Phase 1-8 Consolidated)
+
+1. **Synthetic Data**: The current PDF corpus relies on synthetic test PDFs (generated via `fpdf2`). Real PDFs may have varying formatting that could challenge the basic PyPDF loader.
+2. **Rate Limits & Free Tiers**: 
+   - LLM (Gemini) and Supabase rely on free tier quotas. 
+   - Rate limiting via `slowapi` (`20/minute`) is active on chat and upload endpoints to protect these quotas.
+3. **Cold Starts**: If deployed on a free-tier host (like Render), the backend will sleep after inactivity. The first request may take 30-60 seconds to wake up.
+4. **OCR Accuracy (Phase 5)**: The in-memory Tesseract OCR is highly dependent on image quality and lighting. Accuracy for Indic scripts may degrade on blurry or low-light uploads.
+5. **Guest to Google Migration (Phase 7)**: Guest mode data (using `localStorage`) does not automatically migrate if the user later signs in with Google. A fresh profile is created.
+6. **Analytics Intent Matching (Phase 8)**: The "Top Schemes" analytics heuristic uses simple keyword counting against known scheme names, rather than an ML-based semantic intent classification.
+7. **Single Admin Role**: The admin panel uses a single shared `ADMIN_SECRET` rather than full RBAC, designed strictly for solo-operator use.
+
+## Architecture Diagram
+
+- **Frontend**: Vite + React, Context API, responsive CSS, Web Speech API (Phase 4), `json2csv` (Phase 8).
+- **Backend**: FastAPI, PyPDF/ChromaDB/SentenceTransformers (Phase 2 RAG), PyTesseract (Phase 5), Supabase (Phase 7), SlowAPI (Phase 8).
+- **Database**: Supabase PostgreSQL (`users`, `chat_sessions`, `chat_messages`, `saved_schemes`, `feedback`, `kb_documents`).
+
+## Deployment Hardening
+1. **CORS**: `ALLOWED_ORIGINS` is configured via environment variable. In production, do not use `*`.
+2. **Security Headers**: `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` are active via middleware.
+3. **Admin Auth**: Protected via `X-Admin-Secret` header on `/api/admin/*` routes.
+4. **Rate Limiting**: Defends expensive endpoints (LLM, OCR) against abuse.
 │   │   ├── ocr/               # OCR module (Phase 4+)
 │   │   ├── eligibility_engine/ # Eligibility rules (Phase 3+)
 │   │   ├── db/supabase_client.py  # Lazy Supabase client

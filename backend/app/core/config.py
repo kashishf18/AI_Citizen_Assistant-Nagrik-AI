@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     RERANKER_HIGH_THRESHOLD: float = 0.85
     RERANKER_MEDIUM_THRESHOLD: float = 0.50
 
+    # Admin Panel (Phase 8) -----------------------------------------------------
+    ADMIN_SECRET: Optional[str] = None
+
 
 
 @lru_cache(maxsize=1)

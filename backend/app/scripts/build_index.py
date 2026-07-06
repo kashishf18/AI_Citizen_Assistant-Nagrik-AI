@@ -30,7 +30,7 @@ def build_index():
     
     if not documents:
         print("No documents found. Please add PDFs to data/raw_pdfs/")
-        return
+        return {"indexed_documents": []}
         
     print("Chunking documents...")
     chunks = chunk_documents(documents, chunk_size=500, chunk_overlap=75)
@@ -47,6 +47,18 @@ def build_index():
         embed_and_store_chunks(chunks)
         
     print("Index build complete!")
+    
+    from collections import defaultdict
+    doc_chunks = defaultdict(int)
+    for c in chunks:
+        doc_chunks[c.metadata["source"]] += 1
+
+    return {
+        "indexed_documents": [
+            {"filename": os.path.basename(source), "chunk_count": count}
+            for source, count in doc_chunks.items()
+        ]
+    }
 
 if __name__ == "__main__":
     build_index()

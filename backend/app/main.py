@@ -8,10 +8,13 @@ the top-level routers. No business logic lives here — keep it thin.
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.core.config import settings
+from app.core.limiter import limiter
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -58,6 +61,22 @@ app.add_middleware(
 logger.info("CORS allowed origins: %s", allowed_origins)
 
 # ---------------------------------------------------------------------------
+# Rate Limiting
+# ---------------------------------------------------------------------------
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# ---------------------------------------------------------------------------
+# Security Headers Middleware
+# ---------------------------------------------------------------------------
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+# ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
@@ -66,12 +85,16 @@ from app.api.voice import router as voice_router
 from app.api.documents import router as documents_router
 from app.api.eligibility import router as eligibility_router
 from app.api.user import router as user_router
+from app.api.admin import router as admin_router
+from app.api.feedback import router as feedback_router
 
 app.include_router(chat_router, prefix="/api")
 app.include_router(voice_router)
 app.include_router(documents_router)
 app.include_router(eligibility_router)
 app.include_router(user_router)
+app.include_router(admin_router)
+app.include_router(feedback_router)
 
 @app.get("/", tags=["root"], summary="API info")
 

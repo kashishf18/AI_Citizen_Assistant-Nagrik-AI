@@ -123,3 +123,11 @@ async def try_get_user(
     except Exception as exc:  # noqa: BLE001
         logger.warning("try_get_user failed silently: %s", exc)
         return None
+
+
+async def require_admin(x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret")):
+    """Admin panel gate."""
+    from app.core.config import settings
+    if not settings.ADMIN_SECRET or x_admin_secret != settings.ADMIN_SECRET:
+        raise HTTPException(403, "Invalid admin credentials")
+    return True
