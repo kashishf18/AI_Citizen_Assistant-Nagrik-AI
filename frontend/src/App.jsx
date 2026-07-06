@@ -5,6 +5,8 @@ import Home from "./pages/Home";
 import ChatScreen from "./components/ChatScreen";
 import VoiceAssistant from "./pages/VoiceAssistant";
 import DocumentChecker from "./pages/DocumentChecker";
+import Eligibility from "./pages/Eligibility";
+import SchemeCompare from "./pages/SchemeCompare";
 import LanguageToggle from "./components/LanguageToggle";
 import ContrastToggle from "./components/ContrastToggle";
 import "./index.css";
@@ -34,6 +36,8 @@ function AppContent() {
           <Route path="/chat" element={<ChatScreen />} />
           <Route path="/voice" element={<VoiceAssistant />} />
           <Route path="/documents" element={<DocumentChecker />} />
+          <Route path="/eligibility" element={<Eligibility />} />
+          <Route path="/compare" element={<SchemeCompare />} />
         </Routes>
       </main>
     </div>
