@@ -3,6 +3,7 @@ import { AppProvider, AppContext } from "./context/AppContext";
 import { useContext } from "react";
 import Home from "./pages/Home";
 import ChatScreen from "./components/ChatScreen";
+import VoiceAssistant from "./pages/VoiceAssistant";
 import LanguageToggle from "./components/LanguageToggle";
 import ContrastToggle from "./components/ContrastToggle";
 import "./index.css";
@@ -30,6 +31,7 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/chat" element={<ChatScreen />} />
+          <Route path="/voice" element={<VoiceAssistant />} />
         </Routes>
       </main>
     </div>

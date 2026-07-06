@@ -15,8 +15,7 @@ export default function Home() {
         <div className="action-buttons">
           <button
             className="btn-primary btn-mic"
-            disabled
-            title={t("coming_soon")}
+            onClick={() => navigate("/voice")}
             aria-label={t("talk_to_assistant")}
           >
             <span className="icon">🎤</span>

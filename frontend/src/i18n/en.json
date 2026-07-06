@@ -12,5 +12,15 @@
   "confidence_high": "High Confidence",
   "confidence_medium": "Medium Confidence",
   "confidence_low": "Low Confidence",
-  "low_confidence_label": "Abstained (Low Confidence)"
+  "low_confidence_label": "Abstained (Low Confidence)",
+  "start_listening": "Start listening",
+  "stop_listening": "Stop listening",
+  "voice_not_supported": "Your browser does not support the Web Speech API. Please use Chrome.",
+  "voice_error": "Voice error",
+  "pause": "Pause",
+  "resume": "Resume",
+  "repeat": "Repeat",
+  "slow_speed": "Slow",
+  "stop": "Stop",
+  "listening_placeholder": "Listening..."
 }

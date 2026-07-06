@@ -62,7 +62,10 @@ logger.info("CORS allowed origins: %s", allowed_origins)
 # ---------------------------------------------------------------------------
 
 from app.api.chat import router as chat_router
+from app.api.voice import router as voice_router
+
 app.include_router(chat_router, prefix="/api")
+app.include_router(voice_router)
 
 @app.get("/", tags=["root"], summary="API info")
 
