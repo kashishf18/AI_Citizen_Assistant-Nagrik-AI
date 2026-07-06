@@ -2,15 +2,7 @@ import google.generativeai as genai
 from typing import List, Dict, Any
 from app.core.config import settings
 
-def get_generative_model():
-    """Initializes and returns the Gemini generative model."""
-    api_key = settings.GEMINI_API_KEY
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY is not set.")
-    
-    genai.configure(api_key=api_key)
-    # Using gemini-1.5-flash as per Phase 2 plan for speed and free tier
-    return genai.GenerativeModel('gemini-1.5-flash')
+from app.core.llm_client import gemini_text_call
 
 def build_prompt(query: str, language: str, chunks: List[Dict[str, Any]]) -> str:
     """Builds the grounded prompt for the LLM."""
@@ -40,20 +32,7 @@ ANSWER:
 """
     return prompt.strip()
 
-def generate_answer(query: str, language: str, chunks: List[Dict[str, Any]]) -> str:
+async def generate_answer(query: str, language: str, chunks: List[Dict[str, Any]]) -> str:
     """Generates the answer using Gemini based on the grounded prompt."""
-    
-    # Check for dummy_key used in scaffold tests
-    if settings.GEMINI_API_KEY == "dummy_key":
-        return f"Mock answer for '{query}' based on {len(chunks)} context chunks."
-
-    model = get_generative_model()
     prompt = build_prompt(query, language, chunks)
-    
-    # We use a relatively low temperature for RAG to minimize hallucinations
-    response = model.generate_content(
-        prompt,
-        generation_config=genai.types.GenerationConfig(temperature=0.1)
-    )
-    
-    return response.text
+    return await gemini_text_call(prompt)
