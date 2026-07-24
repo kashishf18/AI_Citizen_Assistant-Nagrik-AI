@@ -25,6 +25,7 @@ class SourceItem(BaseModel):
     document: str
     page: int
     confidence: float
+    official_url: Optional[str] = None
 
 
 class ChatResponse(BaseModel):
@@ -123,6 +124,10 @@ async def chat_endpoint(
     top_chunks = rerank_result["chunks"]
 
     # 6. Extract Sources (unique document/page combinations)
+    from app.eligibility_engine.schemes_data import get_all_schemes
+    schemes_data = get_all_schemes()
+    pdf_to_url = {s["source_pdf"]: s["official_url"] for s in schemes_data if s.get("source_pdf")}
+
     sources_dict = {}
     for chunk in top_chunks:
         doc = chunk["metadata"]["filename"]
@@ -130,12 +135,17 @@ async def chat_endpoint(
         score = chunk["rerank_score"]
         key = f"{doc}_{page}"
         if key not in sources_dict:
-            sources_dict[key] = SourceItem(document=doc, page=page, confidence=round(score, 2))
+            sources_dict[key] = SourceItem(
+                document=doc, 
+                page=page, 
+                confidence=round(score, 2),
+                official_url=pdf_to_url.get(doc)
+            )
 
     sources = list(sources_dict.values())
 
     # 7. Generate grounded answer
-    answer = generate_answer(rewritten_query, language, top_chunks)
+    answer = await generate_answer(rewritten_query, language, top_chunks)
 
     # 8. Persist (fail-soft — never block the response on this)
     returned_session_id = None

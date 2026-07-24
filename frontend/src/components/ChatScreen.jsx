@@ -1,73 +1,77 @@
 import { useState, useContext, useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
 import { useChat } from "../hooks/useChat";
-import AnswerCard from "./AnswerCard";
+import MessageList from "./chat/MessageList";
+import ChatInput from "./chat/ChatInput";
+import ChatEmptyState from "./chat/ChatEmptyState";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function ChatScreen() {
   const { t, language } = useContext(AppContext);
   const { messages, isLoading, error, sendMessage } = useChat();
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
+  const hasSubmittedRef = useRef(false);
+
+  // Pre-fill query from route state (set by Home page category/chip clicks)
+  useEffect(() => {
+    if (location.state?.query && !isLoading && !hasSubmittedRef.current) {
+      hasSubmittedRef.current = true;
+      const q = location.state.query;
+      sendMessage(q, language);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, isLoading, sendMessage, language, navigate, location.pathname]);
+
+  // Auto-scroll to bottom on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isLoading]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!inputText.trim() || isLoading) return;
-    sendMessage(inputText, language);
-    setInputText("");
+  const handleSend = (text) => {
+    sendMessage(text, language);
   };
 
   return (
-    <div className="chat-screen">
-      <div className="chat-messages">
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`message-bubble message-bubble--${msg.role}`}
-          >
-            {msg.role === "user" ? (
-              <p>{msg.text}</p>
-            ) : (
-              <AnswerCard message={msg} />
-            )}
-          </div>
-        ))}
-        {isLoading && (
-          <div className="message-bubble message-bubble--assistant typing-indicator">
-            {t("typing_indicator")}
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
+    <div className="flex flex-col h-full max-w-2xl mx-auto">
+      {/* Message area or empty state */}
+      {messages.length === 0 && !isLoading ? (
+        <ChatEmptyState />
+      ) : (
+        <MessageList
+          messages={messages}
+          isLoading={isLoading}
+          messagesEndRef={messagesEndRef}
+        />
+      )}
 
+      {/* Error banner */}
       {error && (
-        <div className="error-banner">
-          <p>{error}</p>
+        <div className="mx-4 mb-2 flex items-center gap-3 px-4 py-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-300 text-sm">
+          <AlertTriangle size={16} className="shrink-0" />
+          <span className="flex-1">{error}</span>
           <button
             onClick={() => sendMessage(inputText, language)}
-            className="retry-btn"
+            aria-label="Retry"
+            className="flex items-center gap-1 text-xs font-medium hover:underline focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
           >
-            {t("retry")}
+            <RefreshCw size={13} />
+            {t("retry") !== "retry" ? t("retry") : "Retry"}
           </button>
         </div>
       )}
 
-      <form className="chat-input-area" onSubmit={handleSubmit}>
-        <input
-          type="text"
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder={t("chat_placeholder")}
-          aria-label={t("chat_placeholder")}
-          disabled={isLoading}
-        />
-        <button type="submit" disabled={!inputText.trim() || isLoading}>
-          {t("send")}
-        </button>
-      </form>
+      {/* Sticky input */}
+      <ChatInput
+        onSend={handleSend}
+        isLoading={isLoading}
+        inputText={inputText}
+        setInputText={setInputText}
+      />
     </div>
   );
 }
