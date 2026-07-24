@@ -10,7 +10,8 @@ Design notes:
     Aadhaar numbers printed without spaces, or dates in non-standard formats).
     Missing fields → fewer keys in extracted_fields dict, not an error.
   - SCHEME_REQUIRED_DOCS: scheme IDs match the PLACEHOLDER-*.pdf names from Phase 2
-    corpus (pm-kisan, ayushman-bharat, post-matric-scholarship).
+    corpus (pm-kisan, ayushman-bharat, post-matric-scholarship) and the new
+    expansion schemes added in Phase 4.
 """
 
 import re
@@ -23,6 +24,7 @@ from typing import Optional
 
 DOC_TYPE_KEYWORDS: dict[str, list[str]] = {
     "aadhaar": ["aadhaar", "आधार", "unique identification", "uidai", "enrollment no"],
+    "pan_card": ["permanent account number", "pan card", "income tax department", "ABCDE"],
     "income_certificate": [
         "income certificate", "आय प्रमाण पत्र", "annual income",
         "वार्षिक आय", "certificate of income",
@@ -35,6 +37,18 @@ DOC_TYPE_KEYWORDS: dict[str, list[str]] = {
     "caste_certificate": [
         "caste certificate", "जाति प्रमाण पत्र", "scheduled caste",
         "scheduled tribe", "other backward class", "obc certificate",
+    ],
+    "disability_certificate": [
+        "disability certificate", "विकलांगता प्रमाण पत्र", "benchmark disability",
+        "person with disability", "pwd certificate", "udid",
+    ],
+    "birth_certificate": [
+        "birth certificate", "जन्म प्रमाण पत्र", "date of birth certificate",
+        "municipal birth",
+    ],
+    "bank_passbook": [
+        "bank passbook", "savings account", "account number", "ifsc",
+        "branch code", "बचत खाता",
     ],
 }
 
@@ -98,6 +112,21 @@ def extract_fields(raw_text: str, doc_type: Optional[str]) -> dict:
         if khasra_match:
             fields["khasra_number"] = khasra_match.group(1)
 
+    # Bank account number — relevant for bank_passbook
+    if doc_type == "bank_passbook":
+        acc_match = re.search(r"(?:account|a/c)\s*(?:no\.?|number)?\s*[:/]?\s*(\d{9,18})", raw_text, re.IGNORECASE)
+        if acc_match:
+            fields["account_number"] = acc_match.group(1)
+        ifsc_match = re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", raw_text.upper())
+        if ifsc_match:
+            fields["ifsc_code"] = ifsc_match.group(1)
+
+    # UDID number — relevant for disability_certificate
+    if doc_type == "disability_certificate":
+        udid_match = re.search(r"\b(UDID[:\-\s]?\d+)\b", raw_text, re.IGNORECASE)
+        if udid_match:
+            fields["udid_number"] = udid_match.group(1)
+
     return fields
 
 
@@ -105,24 +134,31 @@ def extract_fields(raw_text: str, doc_type: Optional[str]) -> dict:
 # Scheme → required documents mapping
 # ---------------------------------------------------------------------------
 
-# Scheme IDs are matched to the corpus PLACEHOLDER PDFs from Phase 2:
-#   PLACEHOLDER-PM-KISAN.pdf          → "pm-kisan"
-#   PLACEHOLDER-AYUSHMAN-BHARAT.pdf   → "ayushman-bharat"
-#   PLACEHOLDER-POST-MATRIC.pdf       → "post-matric-scholarship"
-#
-# Phase 6's eligibility engine may replace this static dict with a live DB query.
-
 SCHEME_REQUIRED_DOCS: dict[str, list[str]] = {
-    "pm-kisan": ["aadhaar", "land_record"],
-    "ayushman-bharat": ["aadhaar", "ration_card"],
-    "post-matric-scholarship": ["aadhaar", "income_certificate", "caste_certificate"],
+    "pm-kisan":               ["aadhaar", "land_record"],
+    "pm-fasal-bima":          ["aadhaar", "land_record", "bank_passbook"],
+    "ayushman-bharat":        ["aadhaar", "ration_card"],
+    "janani-suraksha":        ["aadhaar", "ration_card", "bank_passbook"],
+    "post-matric-scholarship":["aadhaar", "income_certificate", "caste_certificate"],
+    "pre-matric-scholarship": ["aadhaar", "income_certificate", "caste_certificate"],
+    "pm-awas-gramin":         ["aadhaar", "ration_card", "bank_passbook"],
+    "sukanya-samriddhi":      ["aadhaar", "birth_certificate", "bank_passbook"],
+    "pm-mudra":               ["aadhaar", "pan_card", "bank_passbook"],
+    "nhfdc-disability-loan":  ["aadhaar", "disability_certificate", "income_certificate"],
 }
 
 # Human-readable scheme names (used by frontend dropdown)
 SCHEME_LABELS: dict[str, str] = {
-    "pm-kisan": "PM-KISAN",
-    "ayushman-bharat": "Ayushman Bharat",
-    "post-matric-scholarship": "Post-Matric Scholarship",
+    "pm-kisan":               "PM-KISAN",
+    "pm-fasal-bima":          "PM Fasal Bima Yojana",
+    "ayushman-bharat":        "Ayushman Bharat (PM-JAY)",
+    "janani-suraksha":        "Janani Suraksha Yojana",
+    "post-matric-scholarship":"Post-Matric Scholarship",
+    "pre-matric-scholarship": "Pre-Matric Scholarship (SC/ST)",
+    "pm-awas-gramin":         "PM Awas Yojana – Gramin",
+    "sukanya-samriddhi":      "Sukanya Samriddhi Yojana",
+    "pm-mudra":               "PM MUDRA Yojana",
+    "nhfdc-disability-loan":  "NHFDC Disability Loan",
 }
 
 

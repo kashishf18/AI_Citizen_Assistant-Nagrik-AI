@@ -100,11 +100,11 @@ async def chat_endpoint(
     # 2. Rewrite query (pass-through for now)
     rewritten_query = rewrite_query(payload.message)
 
-    # 3. Retrieve candidates (BM25 + Vector + RRF)
-    candidates = retrieve(rewritten_query, top_k=20)
+    # 3. Retrieve candidates (BM25 + Vector + RRF) — use 30 to ensure multi-scheme coverage
+    candidates = retrieve(rewritten_query, top_k=30)
 
-    # 4. Rerank
-    rerank_result = rerank(rewritten_query, candidates, top_k=5)
+    # 4. Rerank — top_k=8 ensures multi-scheme answers don't collapse to one scheme
+    rerank_result = rerank(rewritten_query, candidates, top_k=8)
 
     # 5. Handle Abstention
     if rerank_result["abstained"]:
