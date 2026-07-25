@@ -62,7 +62,7 @@ async def gemini_text_call(prompt: str, temperature: float = 0.1) -> str:
     client = _get_client()
     response = await asyncio.to_thread(
         client.models.generate_content,
-        model="gemini-1.5-flash",
+        model="gemini-2.0-flash-lite",
         contents=prompt,
         config=genai_types.GenerateContentConfig(temperature=temperature),
     )
@@ -85,7 +85,7 @@ async def gemini_vision_call(prompt: str, image_b64: str = "") -> str:
     ]
     response = await asyncio.to_thread(
         client.models.generate_content,
-        model="gemini-1.5-flash",
+        model="gemini-2.0-flash-lite",
         contents=contents,
     )
     return response.text

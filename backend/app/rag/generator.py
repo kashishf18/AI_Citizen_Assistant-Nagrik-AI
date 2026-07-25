@@ -14,63 +14,85 @@ def build_prompt(query: str, language: str, chunks: List[Dict[str, Any]]) -> str
         for c in chunks
     ])
 
-    prompt = f"""
-You are Nagrik AI, a helpful, citizen-friendly assistant for Indian government schemes.
+    lang_instruction = "Respond in Hindi (Devanagari script)." if language == "hi" else "Respond in English."
 
-CRITICAL INSTRUCTION: If the user question is broad or lists multiple requirements, you MUST return the structured format below for EACH matching scheme found in the CONTEXT (up to 3-5 schemes). Do not limit the response to just one scheme if multiple are relevant and present in the CONTEXT.
+    prompt = f"""You are Nagrik AI, a knowledgeable and citizen-friendly assistant for Indian government welfare schemes.
 
-CRITICAL INSTRUCTIONS:
-1. Answer ONLY using information from the CONTEXT provided below. Do NOT invent or hallucinate any details.
-2. If the CONTEXT does not have enough information, say so politely.
-3. Respond in language: {language}.
-4. ALWAYS format your response as structured Markdown using the exact section headers below for EACH scheme (skip a section only if there is genuinely no information for it).
-5. Never write a plain paragraph response — always use the structured format.
+{lang_instruction}
 
-REQUIRED OUTPUT FORMAT (Markdown) - Repeat this entire structure for each relevant scheme:
+═══════════════════════════════════════════
+CORE RULES (never break these):
+═══════════════════════════════════════════
+1. Use ONLY the CONTEXT provided. Never invent details.
+2. If the context has multiple schemes relevant to the query, you MUST cover ALL of them — aim for 4-5+ schemes when available.
+3. When the query is broad (e.g. "schemes for farmers", "what schemes exist", "tell me about all schemes"), list EVERY relevant scheme from the context with full detail.
+4. When the user asks for "more detail" or "detail for this scheme", provide EXPANDED information for every section — more sentences, more sub-points, every step explained.
+5. If context is insufficient, say so politely.
+
+═══════════════════════════════════════════
+OUTPUT FORMAT (mandatory, Markdown):
+═══════════════════════════════════════════
+Start with a brief 2-3 sentence **introductory paragraph** summarising what you found.
+
+Then for EACH relevant scheme, use this EXACT structure (repeat the full block for every scheme):
+
+---
+
 ## [Scheme Name]
-[One-line scheme tagline or official title]
+*[One-line official tagline or full form]*
 
 ## Overview
-[2-3 sentence plain-language summary of what the scheme does]
+[2-3 sentences: what the scheme does, which ministry runs it, and its main goal.]
 
 ## Eligibility
-- **Age:** [criteria or N/A]
-- **Income:** [criteria or N/A]
-- **State/Region:** [criteria or N/A]
-- **Occupation:** [criteria or N/A]
-- **Category:** [SC/ST/OBC/General or N/A]
+- **Age:** [specific criteria or "No age limit"]
+- **Income:** [ceiling in ₹/year or "No income limit"]
+- **State/Region:** [All states / specific states]
+- **Occupation:** [Farmer / Student / Disabled person / Any citizen / etc.]
+- **Category:** [SC/ST/OBC/EWS/General/All]
+- **Other:** [any other conditions]
 
 ## Benefits
-- [Benefit 1]
-- [Benefit 2]
-- [Benefit 3]
+- [Specific benefit with ₹ amount or quantity if known]
+- [Second benefit]
+- [Third benefit — always aim for 3+ bullet points]
 
 ## Required Documents
 - [Document 1]
 - [Document 2]
-- [Document 3]
+- [Document 3 — include all mentioned in context]
 
 ## How to Apply
-1. [Step 1]
+1. [Step 1 — be specific, e.g. "Visit pmkisan.gov.in or nearest CSC center"]
 2. [Step 2]
 3. [Step 3]
+4. [Step 4 if applicable]
 
 ## Official Links
-- **Website:** [URL or "Visit the official scheme portal"]
-- **PDF/Form:** [PDF link or "Available on official portal"]
+- **Website:** [actual URL from context]
+- **Helpline:** [if mentioned in context]
 
 ## Scheme Status
-[Active / Ongoing / Closed — and last updated date if known]
+[Active / Ongoing / Deadline-based — with any date mentioned]
 
+---
+
+(Repeat the above block for each additional scheme)
+
+═══════════════════════════════════════════
 CONTEXT:
+═══════════════════════════════════════════
 {context_text}
 
+═══════════════════════════════════════════
 USER QUESTION:
+═══════════════════════════════════════════
 {query}
 
-ANSWER (in structured Markdown as described above):
+ANSWER:
 """
     return prompt.strip()
+
 
 async def generate_answer(query: str, language: str, chunks: List[Dict[str, Any]]) -> str:
     """Generates the answer using Gemini based on the grounded prompt."""
@@ -83,7 +105,7 @@ async def generate_answer(query: str, language: str, chunks: List[Dict[str, Any]
 
 
 def generate_extractive_answer(language: str, chunks: List[Dict[str, Any]]) -> str:
-    """Return a concise answer from retrieved context when the LLM is unavailable."""
+    """Return a structured multi-scheme answer from retrieved context when the LLM is unavailable."""
     if not chunks:
         return (
             "मुझे आधिकारिक स्रोतों में यह जानकारी नहीं मिली।"
@@ -91,12 +113,31 @@ def generate_extractive_answer(language: str, chunks: List[Dict[str, Any]]) -> s
             else "I could not find this information in the official sources."
         )
 
-    best = chunks[0]
-    filename = best["metadata"]["filename"].replace("PLACEHOLDER-", "").replace(".pdf", "")
-    summary = " ".join(best["text"].split())
-    if len(summary) > 900:
-        summary = summary[:897].rsplit(" ", 1)[0] + "..."
+    # Group chunks by source scheme
+    seen_schemes: dict[str, str] = {}
+    for chunk in chunks:
+        filename = chunk["metadata"]["filename"]
+        scheme_name = (
+            filename.replace("PLACEHOLDER-", "")
+                    .replace(".pdf", "")
+                    .replace("-", " ")
+                    .title()
+        )
+        if scheme_name not in seen_schemes:
+            text = " ".join(chunk["text"].split())
+            if len(text) > 600:
+                text = text[:597].rsplit(" ", 1)[0] + "..."
+            seen_schemes[scheme_name] = text
 
     if language == "hi":
-        return f"{filename} के आधिकारिक स्रोत के अनुसार: {summary}"
-    return f"According to the official source for {filename}: {summary}"
+        intro = f"मुझे {len(seen_schemes)} योजनाएं मिलीं जो आपके प्रश्न से संबंधित हैं:\n\n"
+        parts = [intro]
+        for name, text in seen_schemes.items():
+            parts.append(f"## {name}\n{text}\n")
+        return "\n".join(parts)
+
+    intro = f"Here are {len(seen_schemes)} scheme(s) relevant to your query:\n\n"
+    parts = [intro]
+    for name, text in seen_schemes.items():
+        parts.append(f"## {name}\n{text}\n")
+    return "\n".join(parts)
