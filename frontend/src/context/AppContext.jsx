@@ -8,7 +8,7 @@ export const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [language, setLanguage] = useState("en"); // "en" | "hi"
-  const [highContrast, setHighContrast] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
 
   const t = useCallback(
     (key) => DICTIONARIES[language][key] || DICTIONARIES.en[key] || key,
@@ -16,16 +16,16 @@ export function AppProvider({ children }) {
   );
 
   useEffect(() => {
-    if (highContrast) {
-      document.body.setAttribute("data-theme", "high-contrast");
+    if (darkMode) {
+      document.documentElement.classList.add("dark");
     } else {
-      document.body.removeAttribute("data-theme");
+      document.documentElement.classList.remove("dark");
     }
-  }, [highContrast]);
+  }, [darkMode]);
 
   return (
     <AppContext.Provider
-      value={{ language, setLanguage, highContrast, setHighContrast, t }}
+      value={{ language, setLanguage, darkMode, setDarkMode, t }}
     >
       {children}
     </AppContext.Provider>

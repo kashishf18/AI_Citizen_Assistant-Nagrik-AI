@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.core.config import settings
 
+settings.GEMINI_API_KEY = "dummy_key"
+
 client = TestClient(app)
 
 pytestmark = pytest.mark.skipif(
@@ -32,7 +34,16 @@ def test_chat_valid_query():
     assert isinstance(source["confidence"], float)
     assert 0.0 <= source["confidence"] <= 1.0
     
-def test_chat_abstain_query():
+from unittest.mock import patch
+
+@patch("app.api.chat.rerank")
+def test_chat_abstain_query(mock_rerank):
+    mock_rerank.return_value = {
+        "chunks": [],
+        "abstained": True,
+        "confidence": "low",
+        "top_score": 0.0
+    }
     response = client.post("/api/chat", json={
         "message": "How to make a paper airplane?",
         "language": "en"

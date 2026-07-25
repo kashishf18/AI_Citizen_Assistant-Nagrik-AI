@@ -20,10 +20,8 @@ class MockEmbeddingFunction:
         # Return a 768-dimensional zero vector for each input
         return [[0.0] * 768 for _ in input]
 
-        return [[0.0] * 768 for _ in input]
-
 def build_index():
-    raw_pdfs_dir = os.path.join(os.path.dirname(__file__), "..", "..", "data", "raw_pdfs")
+    raw_pdfs_dir = os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "raw_pdfs")
     
     print(f"Loading PDFs from {raw_pdfs_dir}...")
     import glob
@@ -72,11 +70,11 @@ def build_index():
     
     from collections import defaultdict
     doc_chunks = defaultdict(int)
-    doc_methods = defaultdict(set)
     for c in chunks:
-        source = c.metadata["source"]
+        # In chunker.py, the metadata dict contains "filename"
+        source = c["metadata"].get("filename", "unknown")
         doc_chunks[source] += 1
-        # Extract method if it was passed down, but chunk_documents might not pass it.
+
         # We will assume chunker doesn't pass 'method' without modifying it.
         # Let's modify the return to just summarize. We can grab methods from the original documents.
         

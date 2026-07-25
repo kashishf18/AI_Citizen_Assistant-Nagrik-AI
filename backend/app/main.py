@@ -8,13 +8,16 @@ the top-level routers. No business logic lives here — keep it thin.
 
 import logging
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+import asyncio
 
 from app.core.config import settings
 from app.core.limiter import limiter
+from app.rag.reranker import get_reranker
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -24,6 +27,25 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Lifespan
+# ---------------------------------------------------------------------------
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Load the heavy cross-encoder reranker model synchronously
+    # so the very first chat request doesn't experience a 1-2 min timeout.
+    logger.info("Starting up: Preloading Reranker model...")
+    try:
+        # Run in threadpool to prevent blocking the asyncio event loop
+        # which can cause PyTorch deadlocks during initialization
+        await asyncio.to_thread(get_reranker)
+        logger.info("Reranker model preloaded successfully.")
+    except Exception as e:
+        logger.error(f"Failed to preload reranker model: {e}")
+    yield
+    # Shutdown
+    logger.info("Shutting down...")
 
 # ---------------------------------------------------------------------------
 # App instance
@@ -39,12 +61,18 @@ app = FastAPI(
     ),
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 # ---------------------------------------------------------------------------
 # CORS — allow Vite dev server + any production origins from env
 # ---------------------------------------------------------------------------
-allowed_origins: list[str] = ["http://localhost:5173"]  # Vite default
+allowed_origins: list[str] = [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+]
 if settings.ALLOWED_ORIGINS:
     # Env var is a comma-separated string, e.g. "https://nagrik.vercel.app,https://api.nagrik.ai"
     extra = [o.strip() for o in settings.ALLOWED_ORIGINS.split(",") if o.strip()]

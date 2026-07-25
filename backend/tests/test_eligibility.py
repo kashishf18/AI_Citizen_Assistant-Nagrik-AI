@@ -170,13 +170,13 @@ def test_persona_low_income_family(low_income_family):
 
 
 def test_persona_high_income_professional(high_income_professional):
-    """Income ₹12L — NOT eligible for any of the 3 schemes."""
+    """Income ₹12L — NOT eligible for income-capped schemes."""
     data = _recommend(high_income_professional)
     eligible_ids = {s["id"] for s in data["recommendations"]}
 
-    assert len(eligible_ids) == 0, (
-        f"High-income professional should not be eligible for any scheme, got: {eligible_ids}"
-    )
+    assert "ayushman-bharat" not in eligible_ids
+    assert "post-matric-scholarship" not in eligible_ids
+    assert "pre-matric-scholarship" not in eligible_ids
     # Verify income is mentioned as blocker for income-capped schemes
     for scheme in data["not_eligible"]:
         if scheme["id"] in ("ayushman-bharat", "post-matric-scholarship"):

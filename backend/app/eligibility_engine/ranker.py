@@ -20,7 +20,6 @@ Ranking heuristic (deterministic, Phase 6):
 import logging
 from typing import Optional
 
-import google.generativeai as genai
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -43,8 +42,8 @@ def _generate_reason(profile: dict, scheme: dict) -> Optional[str]:
         return None  # graceful fallback in test / no-key environments
 
     try:
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel("gemini-1.5-flash")
+        from google import genai
+        client = genai.Client(api_key=api_key)
         prompt = (
             f"In one short, friendly sentence (no jargon, ≤ 20 words), explain why "
             f"this person qualifies for {scheme['name']}: {scheme['benefit_summary']}. "
@@ -52,9 +51,10 @@ def _generate_reason(profile: dict, scheme: dict) -> Optional[str]:
             f"state={profile.get('state')}, age={profile.get('age')}. "
             f"Do not invent facts not given. Do not use the word 'guaranteed'."
         )
-        response = model.generate_content(
-            prompt,
-            generation_config=genai.types.GenerationConfig(temperature=0.3),
+        response = client.models.generate_content(
+            model="gemini-1.5-flash",
+            contents=prompt,
+            config=genai.types.GenerateContentConfig(temperature=0.3),
         )
         text = response.text.strip()
         # Sanity-check: reject empty or suspiciously long outputs

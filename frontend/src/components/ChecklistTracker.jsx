@@ -34,18 +34,31 @@ export default function ChecklistTracker({ schemeId, requiredDocs, checklist, on
   if (!requiredDocs || requiredDocs.length === 0) return null;
 
   return (
-    <div className="checklist-tracker">
+    <div className="flex flex-col gap-2 mt-3">
       {requiredDocs.map((docType) => {
         const isChecked = !!checklist[docType];
         return (
-          <label key={docType} className={`checklist-item ${isChecked ? "checklist-item--done" : ""}`}>
+          <label 
+            key={docType} 
+            className={`flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-blue-500 focus-within:ring-offset-1 ${
+              isChecked 
+                ? "bg-green-50/50 dark:bg-green-900/10 hover:bg-green-50 dark:hover:bg-green-900/20" 
+                : "bg-gray-50/50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800"
+            }`}
+          >
             <input
               type="checkbox"
               checked={isChecked}
               onChange={() => toggleDoc(docType, isChecked)}
-              className="checklist-checkbox"
+              className="w-5 h-5 text-blue-600 dark:text-blue-500 bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 rounded focus:ring-blue-500 focus:ring-2 dark:focus:ring-offset-gray-900 transition-all cursor-pointer"
             />
-            <span className="checklist-label">{docType.replace(/_/g, " ")}</span>
+            <span className={`text-sm font-medium capitalize transition-colors ${
+              isChecked 
+                ? "text-green-800 dark:text-green-400 line-through opacity-70" 
+                : "text-gray-700 dark:text-gray-300"
+            }`}>
+              {docType.replace(/_/g, " ")}
+            </span>
           </label>
         );
       })}

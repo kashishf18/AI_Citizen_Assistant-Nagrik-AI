@@ -1,20 +1,29 @@
-import os
 from typing import List, Dict, Any
+from pathlib import Path
 import chromadb
 from chromadb.utils import embedding_functions
 from app.core.config import settings
 
 def get_chroma_client():
-    """Returns a persistent ChromaDB client."""
-    persist_dir = os.path.join(os.getcwd(), settings.CHROMA_PERSIST_DIR)
-    os.makedirs(persist_dir, exist_ok=True)
+    """Returns a persistent ChromaDB client.
+
+    Relative paths are anchored to the repository root so the API, tests, and
+    scripts all open the same index regardless of their working directory.
+    """
+    persist_setting = Path(settings.CHROMA_PERSIST_DIR)
+    if persist_setting.is_absolute():
+        persist_dir = persist_setting
+    else:
+        repo_root = Path(__file__).resolve().parents[3]
+        persist_dir = repo_root / persist_setting
+    persist_dir.mkdir(parents=True, exist_ok=True)
     return chromadb.PersistentClient(path=persist_dir)
 
 class MockEmbeddingFunction:
     def name(self):
         return "mock"
     def __call__(self, input):
-        return [[0.0] * 768 for _ in input]
+        return [[0.0] * 3072 for _ in input]
     def embed_query(self, input):
         return self.__call__(input)
     def embed_documents(self, input):
@@ -39,10 +48,28 @@ async def embed_text(text: str) -> List[float]:
     return embeddings[0]
 
 
+class CustomGenAiEmbeddingFunction(embedding_functions.EmbeddingFunction):
+    def __init__(self, api_key: str, model_name: str = "gemini-embedding-2"):
+        from google import genai
+        self.client = genai.Client(api_key=api_key)
+        self.model_name = model_name
+        
+    def __call__(self, input: List[str]) -> List[List[float]]:
+        # embed_content returns a single embedding if given a string, 
+        # so we iterate over inputs if we want multiple
+        embeddings = []
+        for text in input:
+            result = self.client.models.embed_content(
+                model=self.model_name,
+                contents=text
+            )
+            embeddings.append(result.embeddings[0].values)
+        return embeddings
+
 def get_embedding_function():
     """
     Returns the embedding function to be used by ChromaDB.
-    Uses Gemini text-embedding-004 as per the Phase 2 plan.
+    Uses Gemini embedding-2 as per the Phase 2 plan (using the new google.genai).
     """
     api_key = settings.GEMINI_API_KEY
     if not api_key:
@@ -51,9 +78,9 @@ def get_embedding_function():
     if api_key == "dummy_key":
         return MockEmbeddingFunction()
     
-    return embedding_functions.GoogleGenerativeAiEmbeddingFunction(
+    return CustomGenAiEmbeddingFunction(
         api_key=api_key,
-        model_name="models/text-embedding-004"
+        model_name="gemini-embedding-2"
     )
 
 def embed_and_store_chunks(chunks: List[Dict[str, Any]], collection_name: str = "nagrik_schemes"):

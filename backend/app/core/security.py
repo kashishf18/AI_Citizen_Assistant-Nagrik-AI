@@ -17,7 +17,7 @@ catch this and continue without persistence rather than failing the request.
 
 import logging
 
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException
 
 from app.db.supabase_client import get_supabase_client
 
@@ -55,27 +55,41 @@ async def get_or_create_user(
 
         supabase_auth_id = str(auth_user.id)
 
-        existing = (
-            supabase.table("users")
-            .select("id")
-            .eq("supabase_auth_id", supabase_auth_id)
-            .execute()
-        )
-        if existing.data:
-            return existing.data[0]["id"]
+        try:
+            existing = (
+                supabase.table("users")
+                .select("id")
+                .eq("supabase_auth_id", supabase_auth_id)
+                .execute()
+            )
+            if existing.data:
+                return existing.data[0]["id"]
 
-        # First Google sign-in → create users row
-        new_user = (
-            supabase.table("users")
-            .insert({
-                "auth_provider": "google",
-                "supabase_auth_id": supabase_auth_id,
-                "name": auth_user.user_metadata.get("full_name"),
-            })
-            .execute()
-        )
-        logger.info("Created new Google user: %s", new_user.data[0]["id"])
-        return new_user.data[0]["id"]
+            # First Google sign-in → create users row
+            new_user = (
+                supabase.table("users")
+                .insert({
+                    "auth_provider": "google",
+                    "supabase_auth_id": supabase_auth_id,
+                    "name": auth_user.user_metadata.get("full_name"),
+                })
+                .execute()
+            )
+            logger.info("Created new Google user: %s", new_user.data[0]["id"])
+            return new_user.data[0]["id"]
+        except Exception as exc:
+            logger.error(
+                "DB lookup/insert for authenticated user failed — "
+                "run migration_add_missing_columns.sql in Supabase: %s", exc
+            )
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Database schema is out of date. "
+                    "Please run backend/scripts/migration_add_missing_columns.sql "
+                    "in your Supabase SQL Editor."
+                ),
+            )
 
     # ── Path 2: Guest user ────────────────────────────────────────────────────
     if x_guest_id:
