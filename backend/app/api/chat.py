@@ -104,7 +104,7 @@ async def chat_endpoint(
     candidates = retrieve(rewritten_query, top_k=30)
 
     # 4. Rerank — top_k=8 ensures multi-scheme answers don't collapse to one scheme
-    rerank_result = rerank(rewritten_query, candidates, top_k=8)
+    rerank_result = rerank(payload.message, candidates, top_k=8)
 
     # 5. Handle Abstention
     if rerank_result["abstained"]:
@@ -145,7 +145,7 @@ async def chat_endpoint(
     sources = list(sources_dict.values())
 
     # 7. Generate grounded answer
-    answer = await generate_answer(rewritten_query, language, top_chunks)
+    answer = await generate_answer(payload.message, language, top_chunks)
 
     # 8. Persist (fail-soft — never block the response on this)
     returned_session_id = None
@@ -168,3 +168,46 @@ async def chat_endpoint(
         session_id=returned_session_id,
         message_id=returned_message_id,
     )
+
+
+@router.get("/chat/history", tags=["RAG"])
+async def get_chat_history(user_id: str = Depends(try_get_user)):
+    """Fetch all chat sessions and their messages for the current user."""
+    if not user_id:
+        return {"history": []}
+    
+    from app.db.supabase_client import get_supabase_client
+    supabase = get_supabase_client()
+    if not supabase:
+        return {"history": []}
+        
+    try:
+        # Fetch sessions
+        sessions = (
+            supabase.table("chat_sessions")
+            .select("id, created_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        
+        history = []
+        for session in sessions.data:
+            # Fetch messages for this session
+            messages = (
+                supabase.table("chat_messages")
+                .select("id, role, content, sources, created_at")
+                .eq("session_id", session["id"])
+                .order("created_at", desc=False)
+                .execute()
+            )
+            history.append({
+                "session_id": session["id"],
+                "created_at": session["created_at"],
+                "messages": messages.data,
+            })
+            
+        return {"history": history}
+    except Exception as exc:
+        logger.error("Failed to fetch chat history: %s", exc)
+        return {"history": []}

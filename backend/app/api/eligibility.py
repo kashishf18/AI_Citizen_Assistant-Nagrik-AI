@@ -111,3 +111,10 @@ async def compare(request: CompareRequest):
     schemes = [get_scheme_by_id(sid) for sid in request.scheme_ids[:3]]
     schemes = [s for s in schemes if s is not None]
     return {"schemes": schemes}
+
+
+@router.get("/api/schemes")
+async def get_all_schemes_endpoint():
+    """Return all available schemes."""
+    from app.eligibility_engine.schemes_data import get_all_schemes
+    return {"schemes": get_all_schemes()}

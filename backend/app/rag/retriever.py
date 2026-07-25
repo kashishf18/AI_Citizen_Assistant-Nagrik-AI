@@ -76,6 +76,7 @@ def boost_by_entities(query: str, candidates: List[Dict[str, Any]]) -> List[Dict
         "women": ["girl", "daughter", "women", "female", "sukanya", "बेटी", "महिला", "samriddhi", "sukanya"],
         "employment": ["business", "loan", "mudra", "entrepreneur", "startup", "ऋण", "लोन", "व्यापार", "self-employed"],
         "disability": ["disability", "disabled", "handicap", "wheelchair", "udid", "विकलांग", "दिव्यांग", "nhfdc"],
+        "pension": ["pension", "retire", "retired", "old age", "senior", "pensioner", "पेंशन", "बुजुर्ग", "वृद्धावस्था"],
     }
     matched_categories = set()
     for cat, keywords in category_keywords.items():

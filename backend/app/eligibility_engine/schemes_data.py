@@ -235,6 +235,49 @@ SCHEMES: list[dict] = [
         "official_url": "https://www.nhfdc.nic.in",
         "source_pdf": "PLACEHOLDER-NHFDC-DISABILITY.pdf",
     },
+    # ── Pension ──────────────────────────────────────────────────────────────
+    {
+        "id": "pm-kisan-maandhan",
+        "name": "PM Kisan Maandhan Yojana",
+        "category": "pension",
+        "icon": "👴",
+        "min_age": 18,
+        "max_age": 40,
+        "max_income": None,
+        "eligible_states": None,
+        "requires_farmer": True,
+        "requires_land": True,
+        "requires_student": False,
+        "requires_disability": False,
+        "benefit_summary": (
+            "Assured monthly pension of ₹3,000 after attaining the age of 60 years "
+            "for Small and Marginal Farmers (SMF)."
+        ),
+        "required_documents": ["aadhaar", "bank_passbook", "land_record"],
+        "official_url": "https://maandhan.in",
+        "source_pdf": "PLACEHOLDER-PM-KISAN-MAANDHAN.pdf",
+    },
+    {
+        "id": "ignoaps",
+        "name": "Indira Gandhi National Old Age Pension Scheme",
+        "category": "pension",
+        "icon": "👵",
+        "min_age": 60,
+        "max_age": None,
+        "max_income": None, # Targeted at BPL
+        "eligible_states": None,
+        "requires_farmer": False,
+        "requires_land": False,
+        "requires_student": False,
+        "requires_disability": False,
+        "benefit_summary": (
+            "Monthly pension of ₹200 for BPL persons aged 60-79 years, "
+            "and ₹500 for those aged 80 years and above."
+        ),
+        "required_documents": ["aadhaar", "bpl_card", "age_proof"],
+        "official_url": "https://nsap.nic.in",
+        "source_pdf": "PLACEHOLDER-IGNOAPS.pdf",
+    },
 ]
 
 

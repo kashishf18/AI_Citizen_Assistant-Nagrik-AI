@@ -46,5 +46,28 @@ export function useChat() {
     }
   }, [sessionId, authHeaders]);
 
-  return { messages, isLoading, error, sendMessage };
+  // Load a past session from history into the chat view
+  const loadSession = useCallback((session) => {
+    if (!session) {
+      // Start a new blank chat
+      setMessages([]);
+      setSessionId(null);
+      setError(null);
+      return;
+    }
+
+    // Convert DB messages to UI messages
+    const uiMessages = session.messages.map((m) => ({
+      id: m.id || crypto.randomUUID(),
+      role: m.role, // 'user' or 'assistant'
+      text: m.content,
+      data: m.role === "assistant" ? { answer: m.content, sources: m.sources || [] } : undefined,
+    }));
+
+    setMessages(uiMessages);
+    setSessionId(session.session_id);
+    setError(null);
+  }, []);
+
+  return { messages, isLoading, error, sendMessage, loadSession };
 }

@@ -1,5 +1,6 @@
 import { useMemo, useContext, useState } from "react";
 import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
 import {
   Info,
   CheckCircle2,
@@ -202,8 +203,43 @@ function SectionBlock({ section }) {
 // ─── Single Scheme Card (collapsible after 1st) ───────────────────────────────
 function SchemeCard({ scheme, index, defaultOpen }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  
+  const { allSchemes } = useContext(AppContext);
+  const auth = useContext(AuthContext);
+  
   const accentKey = SCHEME_ACCENTS[index % SCHEME_ACCENTS.length];
   const accentStyles = ACCENT_STYLES[accentKey];
+
+  // Try to find scheme ID by name (case insensitive)
+  const matchedScheme = useMemo(() => {
+    if (!allSchemes || !scheme.name) return null;
+    return allSchemes.find((s) => s.name.toLowerCase() === scheme.name.toLowerCase());
+  }, [allSchemes, scheme.name]);
+
+  const handleSave = async (e) => {
+    e.stopPropagation();
+    if (!matchedScheme || !auth) return;
+    
+    setIsSaving(true);
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (auth.token) headers["Authorization"] = `Bearer ${auth.token}`;
+      if (auth.guestId) headers["X-Guest-Id"] = auth.guestId;
+
+      const res = await fetch("/api/user/saved-schemes", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ scheme_id: matchedScheme.id }),
+      });
+      if (res.ok) setSaved(true);
+    } catch (err) {
+      console.error("Failed to save scheme", err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className={`rounded-2xl border-2 ${accentStyles.border} overflow-hidden`}>
@@ -223,7 +259,18 @@ function SchemeCard({ scheme, index, defaultOpen }) {
             )}
           </div>
         </div>
-        {open ? <ChevronUp size={16} className="shrink-0 text-gray-500" /> : <ChevronDown size={16} className="shrink-0 text-gray-500" />}
+        <div className="flex items-center gap-2">
+          {matchedScheme && (
+            <button
+              onClick={handleSave}
+              disabled={isSaving || saved}
+              className={`px-3 py-1 text-xs font-semibold rounded-full border ${saved ? 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/30' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'} transition-colors`}
+            >
+              {saved ? "Saved" : isSaving ? "Saving..." : "Save"}
+            </button>
+          )}
+          {open ? <ChevronUp size={16} className="shrink-0 text-gray-500" /> : <ChevronDown size={16} className="shrink-0 text-gray-500" />}
+        </div>
       </button>
 
       {/* Scheme sections */}
