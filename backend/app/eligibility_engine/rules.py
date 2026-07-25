@@ -121,6 +121,9 @@ def check_eligibility(profile: dict, scheme: dict) -> tuple[bool, list[str]]:
     if scheme["requires_student"] and not profile.get("is_student"):
         blockers.append("Scheme is only for students")
 
+    if scheme.get("requires_disability") and not profile.get("has_disability"):
+        blockers.append("Scheme is only for persons with disabilities")
+
     if scheme["eligible_states"] is not None:
         state = (profile.get("state") or "").strip().lower()
         allowed = [s.lower() for s in scheme["eligible_states"]]
