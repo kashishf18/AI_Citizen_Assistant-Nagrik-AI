@@ -1,6 +1,7 @@
 import { useState, useContext, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
+import { AuthContext } from "../context/AuthContext";
 import { useChat } from "../hooks/useChat";
 import MessageList from "./chat/MessageList";
 import ChatInput from "./chat/ChatInput";
@@ -9,6 +10,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function ChatScreen() {
   const { t, language } = useContext(AppContext);
+  const { authHeaders } = useContext(AuthContext);
   const { messages, isLoading, error, sendMessage, loadSession } = useChat();
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef(null);
@@ -32,8 +34,9 @@ export default function ChatScreen() {
     if (location.state?.loadSessionId) {
       const sessionId = location.state.loadSessionId;
       // fetch the session messages and load them
-      import("../context/AuthContext").then(({ AuthContext: AC }) => {}).catch(() => {});
-      fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"}/api/chat/history`)
+      fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"}/api/chat/history`, {
+        headers: authHeaders
+      })
         .then(r => r.json())
         .then(data => {
           const found = (data.history || []).find(s => s.session_id === sessionId);
@@ -47,7 +50,7 @@ export default function ChatScreen() {
       navigate(location.pathname, { replace: true, state: {} });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state?.loadSessionId, location.state?.newChat]);
+  }, [location.state?.loadSessionId, location.state?.newChat, authHeaders]);
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -59,7 +62,7 @@ export default function ChatScreen() {
   };
 
   return (
-    <div className="flex flex-col h-full max-w-2xl mx-auto relative">
+    <div className="flex flex-col h-full w-full max-w-full relative">
       {/* Message area or empty state */}
       {messages.length === 0 && !isLoading ? (
         <ChatEmptyState />

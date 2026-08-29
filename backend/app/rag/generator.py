@@ -15,7 +15,7 @@ def build_prompt(query: str, language: str, chunks: List[Dict[str, Any]]) -> str
     ])
 
     if language == "hi":
-        lang_instruction = "CRITICAL: You MUST respond ENTIRELY in Hindi (Devanagari script). Translate all scheme details, criteria, and benefits into Hindi."
+        lang_instruction = "CRITICAL: You MUST write your entire response in Hindi (Devanagari script). Do not output English sentences. Translate all English descriptions, scheme details, eligibility criteria, titles, and benefits completely into natural, well-written Hindi sentences."
         h_overview = "विवरण (Overview)"
         h_eligibility = "पात्रता (Eligibility)"
         h_benefits = "लाभ (Benefits)"
@@ -42,7 +42,7 @@ CORE RULES (never break these):
 ═══════════════════════════════════════════
 1. STRICT RELEVANCE: Use ONLY the provided CONTEXT. Crucially, ONLY discuss schemes from the context that are ACTUALLY RELEVANT to the user's specific query (e.g. their age, occupation, gender, or needs). IGNORE context chunks that do not fit the user's profile.
 2. DO NOT hallucinate schemes or details. If no relevant schemes are found in the context for the user's query, politely say so.
-3. QUANTITY & QUALITY: If the context contains multiple relevant schemes, provide detail on up to 4-5 of them. For EACH scheme, provide DEEP, COMPREHENSIVE details. Do not skimp on information.
+3. RELEVANCY & QUANTITY: Identify and detail ALL schemes from the context that are ACTUALLY RELEVANT to the user's query. Do not force a fixed number; output 2, 3, 5, or more schemes depending entirely on how many are truly relevant and match the user's criteria. For EACH relevant scheme, provide DEEP, COMPREHENSIVE details. Do not skimp on information.
 4. FORMATTING: Use rich Markdown formatting. Start with a well-written introductory paragraph. Then, use headings, subheadings, and bullet points to break down the information for each scheme clearly.
 
 ═══════════════════════════════════════════

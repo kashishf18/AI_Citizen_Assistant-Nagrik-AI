@@ -20,15 +20,15 @@ export default function Hero() {
     <section className="relative w-full py-20 lg:py-32 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-gray-900 dark:to-blue-900 overflow-hidden rounded-2xl mb-12">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/40 via-transparent to-transparent dark:from-white/5 pointer-events-none"></div>
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center text-center">
-        <motion.h1 
+        <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 dark:text-white tracking-tight mb-4"
         >
           Nagrik <span className="text-blue-600 dark:text-blue-400">AI</span>
         </motion.h1>
-        
-        <motion.p 
+
+        <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
@@ -36,21 +36,21 @@ export default function Hero() {
         >
           {t("hero_subtitle") || "AI Powered Government Scheme Discovery Platform"}
         </motion.p>
-        
+
         <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
           className="text-base md:text-lg text-gray-600 dark:text-gray-400 max-w-2xl mb-8"
         >
-          {t("hero_description") || "Search, compare, verify eligibility and discover government schemes using AI."}
+          {t("hero_description") || "Search, verify eligibility and discover government schemes using AI."}
         </motion.p>
 
-        <motion.form 
+        <motion.form
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          onSubmit={handleSearch} 
+          onSubmit={handleSearch}
           className="w-full max-w-2xl relative mb-8"
         >
           <div className="relative flex items-center">
@@ -62,8 +62,8 @@ export default function Hero() {
               placeholder={t("hero_search_placeholder") || "e.g. Schemes for farmers in UP"}
               className="w-full h-14 pl-12 pr-4 rounded-full border-2 border-transparent focus:border-blue-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-md outline-none transition-all text-lg"
             />
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="absolute right-2 h-10 px-6 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors hidden sm:block"
             >
               {t("search") || "Search"}
@@ -71,7 +71,7 @@ export default function Hero() {
           </div>
         </motion.form>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}

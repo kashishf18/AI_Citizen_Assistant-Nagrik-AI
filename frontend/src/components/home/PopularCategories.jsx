@@ -27,7 +27,7 @@ export default function PopularCategories() {
     <section className="w-full mb-12">
       <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{t("popular_categories") || "Popular Categories"}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        {CATEGORIES.map((cat, index) => (
+        {CATEGORIES.map((cat) => (
           <motion.button
             key={cat.nameKey}
             whileHover={{ scale: 1.05 }}

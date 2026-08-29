@@ -10,8 +10,7 @@ import AIRecommendationsCard from "../components/dashboard/AIRecommendationsCard
 import ProgressTrackerCard from "../components/dashboard/ProgressTrackerCard";
 import AnalyticsCard from "../components/dashboard/AnalyticsCard";
 import {
-  Bookmark, MessageSquare, CalendarClock,
-  Sparkles, CheckSquare, BarChart3, User, Loader2, LayoutDashboard
+  Bookmark, User, Loader2, LayoutDashboard
 } from "lucide-react";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -21,7 +20,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000
 
 
 export default function Dashboard() {
-  const { authHeaders, session } = useContext(AuthContext);
+  const { authHeaders } = useContext(AuthContext);
   const { t } = useContext(AppContext);
   const [activeTab, setActiveTab] = useState("overview");
   const [data, setData] = useState({ saved_schemes: [], chat_history: [] });
@@ -38,6 +37,7 @@ export default function Dashboard() {
           try {
             const errData = await r.json();
             errDetail = errData.detail || errDetail;
+          // eslint-disable-next-line no-empty
           } catch(e) {}
           throw new Error(errDetail);
         }

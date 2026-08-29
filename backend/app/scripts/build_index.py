@@ -3,7 +3,9 @@ import sys
 from unittest.mock import patch
 
 # Add the backend directory to sys.path so we can import from app
-sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+backend_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if backend_root not in sys.path:
+    sys.path.insert(0, backend_root)
 
 from app.scripts.pdf_extract import extract_text_from_pdf
 from app.ingestion.pdf_loader import load_pdfs_from_directory
@@ -21,35 +23,54 @@ class MockEmbeddingFunction:
         return [[0.0] * 768 for _ in input]
 
 def build_index():
-    raw_pdfs_dir = os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "raw_pdfs")
+    backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    raw_pdfs_dir = os.path.join(backend_dir, "data", "raw_pdfs")
+    raw_txt_dir = os.path.join(backend_dir, "data", "raw_txt")
     
-    print(f"Loading PDFs from {raw_pdfs_dir}...")
     import glob
-    pdf_files = glob.glob(os.path.join(raw_pdfs_dir, "*.pdf"))
-    
     documents = []
-    for pdf_path in pdf_files:
-        filename = os.path.basename(pdf_path)
-        pages_data = extract_text_from_pdf(pdf_path)
-        if pages_data:
-            # map back to what chunker expects: {"filename": str, "pages": [{"page_num": int, "text": str}]}
-            # and we can store method in the text metadata later, or just keep it simple.
-            pages = []
-            for p in pages_data:
-                pages.append({
-                    "page_num": p["page"] + 1,
-                    "text": p["text"],
-                    "method": p["method"]
+    
+    # 1. Load PDFs
+    if os.path.exists(raw_pdfs_dir):
+        print(f"Loading PDFs from {raw_pdfs_dir}...")
+        pdf_files = glob.glob(os.path.join(raw_pdfs_dir, "*.pdf"))
+        for pdf_path in pdf_files:
+            filename = os.path.basename(pdf_path)
+            pages_data = extract_text_from_pdf(pdf_path)
+            if pages_data:
+                pages = []
+                for p in pages_data:
+                    pages.append({
+                        "page_num": p["page"] + 1,
+                        "text": p["text"],
+                        "method": p["method"]
+                    })
+                documents.append({
+                    "filename": filename,
+                    "pages": pages
                 })
-            documents.append({
-                "filename": filename,
-                "pages": pages
-            })
-            
-    print(f"Loaded {len(documents)} documents.")
+                
+    # 2. Load Scraped Text files (from scrape_myscheme.py)
+    if os.path.exists(raw_txt_dir):
+        print(f"Loading scraped text files from {raw_txt_dir}...")
+        txt_files = glob.glob(os.path.join(raw_txt_dir, "*.txt"))
+        for txt_path in txt_files:
+            filename = os.path.basename(txt_path)
+            try:
+                with open(txt_path, "r", encoding="utf-8", errors="ignore") as f:
+                    content = f.read().strip()
+                if content:
+                    documents.append({
+                        "filename": filename,
+                        "pages": [{"page_num": 1, "text": content, "method": "scraped_txt"}]
+                    })
+            except Exception as e:
+                print(f"Error reading {filename}: {e}")
+
+    print(f"Loaded {len(documents)} total documents for indexing.")
     
     if not documents:
-        print("No documents found. Please add PDFs to data/raw_pdfs/")
+        print("No documents found. Please add PDFs to data/raw_pdfs/ or run scrape_myscheme.py!")
         return {"indexed_documents": []}
         
     print("Chunking documents...")

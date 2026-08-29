@@ -39,20 +39,34 @@ def _tokenize(text: str) -> List[str]:
 
 @lru_cache(maxsize=1)
 def _load_local_pdf_candidates() -> List[Dict[str, Any]]:
-    """Load bundled sample PDFs directly when the Chroma index is empty."""
+    """Load bundled sample PDFs and scraped text documents directly when the Chroma index is empty or in fallback mode."""
     repo_root = Path(__file__).resolve().parents[3]
     raw_pdfs_dir = repo_root / "data" / "raw_pdfs"
+    raw_txt_dir = repo_root / "data" / "raw_txt"
     documents = []
 
-    for pdf_path in sorted(raw_pdfs_dir.glob("*.pdf")):
-        pages = []
-        for page in extract_text_from_pdf(str(pdf_path)):
-            pages.append({
-                "page_num": page["page"] + 1,
-                "text": page["text"],
-            })
-        if pages:
-            documents.append({"filename": pdf_path.name, "pages": pages})
+    if raw_pdfs_dir.exists():
+        for pdf_path in sorted(raw_pdfs_dir.glob("*.pdf")):
+            pages = []
+            for page in extract_text_from_pdf(str(pdf_path)):
+                pages.append({
+                    "page_num": page["page"] + 1,
+                    "text": page["text"],
+                })
+            if pages:
+                documents.append({"filename": pdf_path.name, "pages": pages})
+
+    if raw_txt_dir.exists():
+        for txt_path in sorted(raw_txt_dir.glob("*.txt")):
+            try:
+                content = txt_path.read_text(encoding="utf-8", errors="ignore").strip()
+                if content:
+                    documents.append({
+                        "filename": txt_path.name,
+                        "pages": [{"page_num": 1, "text": content}]
+                    })
+            except Exception:
+                pass
 
     candidates = []
     for idx, chunk in enumerate(chunk_documents(documents, chunk_size=700, chunk_overlap=100)):

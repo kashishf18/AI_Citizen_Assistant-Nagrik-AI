@@ -209,7 +209,7 @@ export default function VoiceAssistant() {
               <motion.div key="transcript" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="w-full max-w-md">
                 <div className="relative bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200 dark:border-blue-800 rounded-2xl px-6 py-4 text-center shadow-sm">
                   {isListening && <div className="absolute top-3 right-3"><ListeningBars /></div>}
-                  <p className="text-lg font-medium text-gray-800 dark:text-gray-200 leading-relaxed">"{transcript}"</p>
+                  <p className="text-lg font-medium text-gray-800 dark:text-gray-200 leading-relaxed">&quot;{transcript}&quot;</p>
                 </div>
               </motion.div>
             ) : (

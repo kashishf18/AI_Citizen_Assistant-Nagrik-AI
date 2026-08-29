@@ -97,14 +97,14 @@ async def chat_endpoint(
     # 1. Determine language
     language = payload.language if payload.language else detect_language(payload.message)
 
-    # 2. Rewrite query (pass-through for now)
-    rewritten_query = rewrite_query(payload.message)
+    # 2. Rewrite query (async LLM translator/expander)
+    rewritten_query = await rewrite_query(payload.message)
 
-    # 3. Retrieve candidates (BM25 + Vector + RRF) — use 30 to ensure multi-scheme coverage
-    candidates = retrieve(rewritten_query, top_k=30)
+    # 3. Retrieve candidates (BM25 + Vector + RRF) — use 50 to ensure multi-scheme coverage
+    candidates = retrieve(rewritten_query, top_k=50)
 
-    # 4. Rerank — top_k=8 ensures multi-scheme answers don't collapse to one scheme
-    rerank_result = rerank(payload.message, candidates, top_k=8)
+    # 4. Rerank — top_k=15 ensures multi-scheme answers don't collapse to one scheme
+    rerank_result = rerank(payload.message, candidates, top_k=15)
 
     # 5. Handle Abstention
     if rerank_result["abstained"]:
@@ -211,3 +211,24 @@ async def get_chat_history(user_id: str = Depends(try_get_user)):
     except Exception as exc:
         logger.error("Failed to fetch chat history: %s", exc)
         return {"history": []}
+
+
+@router.delete("/chat/session/{session_id}", tags=["RAG"])
+async def delete_chat_session(session_id: str, user_id: str = Depends(try_get_user)):
+    """Delete a chat session and all its messages."""
+    if not user_id:
+        return {"success": False, "error": "Not authenticated"}
+
+    from app.db.supabase_client import get_supabase_client
+    supabase = get_supabase_client()
+    if not supabase:
+        return {"success": False, "error": "Database not initialised"}
+
+    try:
+        # Delete messages first, then the session
+        supabase.table("chat_messages").delete().eq("session_id", session_id).execute()
+        supabase.table("chat_sessions").delete().eq("id", session_id).eq("user_id", user_id).execute()
+        return {"success": True}
+    except Exception as exc:
+        logger.error("Failed to delete chat session %s: %s", session_id, exc)
+        return {"success": False, "error": str(exc)}

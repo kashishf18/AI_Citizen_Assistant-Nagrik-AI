@@ -281,9 +281,111 @@ SCHEMES: list[dict] = [
 ]
 
 
+# ── Dynamic Scraped Schemes loader (Phase 7 expansion) ────────────────────
+import csv
+import re
+import os
+
+def slugify(text: str) -> str:
+    text = text.lower().strip()
+    text = re.sub(r'[^\w\s-]', '', text)
+    text = re.sub(r'[-\s]+', '-', text)
+    return text
+
+backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+csv_path = os.path.join(backend_dir, "data", "raw_csv", "schemes_dataset_300_plus.csv")
+if os.path.exists(csv_path):
+    try:
+        seen_ids = {s["id"] for s in SCHEMES}
+        with open(csv_path, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                name = row.get("Scheme Name") or row.get("name") or ""
+                if not name:
+                    continue
+                sid = slugify(name)
+                if sid in seen_ids:
+                    continue
+                seen_ids.add(sid)
+                
+                # Categorization heuristics
+                summary = (row.get("Summary") or "").lower()
+                name_lower = name.lower()
+                category = "welfare"
+                icon = "📋"
+                if any(k in name_lower or k in summary for k in ["pension", "elderly", "old age", "senior citizen"]):
+                    category = "pension"
+                    icon = "👴"
+                elif any(k in name_lower or k in summary for k in ["farmer", "farming", "crop", "agriculture", "kisan"]):
+                    category = "agriculture"
+                    icon = "🌾"
+                elif any(k in name_lower or k in summary for k in ["health", "medical", "hospital", "insurance", "suraksha"]):
+                    category = "health"
+                    icon = "🏥"
+                elif any(k in name_lower or k in summary for k in ["student", "education", "school", "scholarship", "matric"]):
+                    category = "education"
+                    icon = "🎓"
+                elif any(k in name_lower or k in summary for k in ["house", "housing", "awas", "home"]):
+                    category = "housing"
+                    icon = "🏠"
+                elif any(k in name_lower or k in summary for k in ["women", "girl", "female", "sukanya", "matru"]):
+                    category = "women"
+                    icon = "👧"
+                elif any(k in name_lower or k in summary for k in ["employment", "business", "loan", "mudra", "job", "shram"]):
+                    category = "employment"
+                    icon = "💼"
+                elif any(k in name_lower or k in summary for k in ["disability", "disabled", "handicap", "wheelchair"]):
+                    category = "disability"
+                    icon = "♿"
+
+                SCHEMES.append({
+                    "id": sid,
+                    "name": name,
+                    "category": category,
+                    "icon": icon,
+                    "min_age": None,
+                    "max_age": None,
+                    "max_income": None,
+                    "eligible_states": None,
+                    "requires_farmer": category == "agriculture",
+                    "requires_land": category == "agriculture",
+                    "requires_student": category == "education",
+                    "requires_disability": category == "disability",
+                    "benefit_summary": row.get("Summary") or f"Government welfare scheme for {category}.",
+                    "required_documents": ["aadhaar"],
+                    "official_url": row.get("Source URL") or "https://www.myscheme.gov.in",
+                    "source_pdf": None
+                })
+    except Exception as e:
+        import sys
+        print(f"Error loading schemes CSV: {e}", file=sys.stderr)
+
+
 def get_scheme_by_id(scheme_id: str) -> Optional[dict]:
     """Return scheme dict by ID, or None if not found."""
-    return next((s for s in SCHEMES if s["id"] == scheme_id), None)
+    res = next((s for s in SCHEMES if s["id"] == scheme_id), None)
+    if res:
+        return res
+    # Fallback dynamic registration for unsaved/newly-scraped schemes
+    name = scheme_id.replace("-", " ").title()
+    return {
+        "id": scheme_id,
+        "name": name,
+        "category": "welfare",
+        "icon": "📋",
+        "min_age": None,
+        "max_age": None,
+        "max_income": None,
+        "eligible_states": None,
+        "requires_farmer": False,
+        "requires_land": False,
+        "requires_student": False,
+        "requires_disability": False,
+        "benefit_summary": f"Government welfare scheme: {name}.",
+        "required_documents": ["aadhaar"],
+        "official_url": "https://www.myscheme.gov.in",
+        "source_pdf": None
+    }
 
 
 def get_all_schemes() -> list[dict]:

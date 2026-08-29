@@ -117,6 +117,8 @@ function OfficialSources({ sources }) {
     // Deduplicate
     .filter((url, i, arr) => arr.indexOf(url) === i);
 
+  if (realSources.length === 0) return null;
+
   return (
     <div className="pt-1">
       <div className="flex items-center gap-1.5 mb-2">
@@ -126,26 +128,20 @@ function OfficialSources({ sources }) {
         </span>
       </div>
 
-      {realSources.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {realSources.map((url, i) => (
-            <a
-              key={i}
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs border border-blue-100 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:border-blue-300 dark:hover:border-blue-700 transition-colors font-medium"
-            >
-              <ExternalLink size={11} />
-              {urlLabel(url)}
-            </a>
-          ))}
-        </div>
-      ) : (
-        <p className="text-xs text-gray-400 dark:text-gray-500 italic">
-          {t("no_official_source") || "Official link not yet added to our database"}
-        </p>
-      )}
+      <div className="flex flex-wrap gap-2">
+        {realSources.map((url, i) => (
+          <a
+            key={i}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs border border-blue-100 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:border-blue-300 dark:hover:border-blue-700 transition-colors font-medium"
+          >
+            <ExternalLink size={11} />
+            {urlLabel(url)}
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
@@ -180,15 +176,17 @@ export default function AIResponseCard({ message }) {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-5 shadow-sm space-y-4"
+      className="w-full space-y-5 text-gray-800 dark:text-gray-200"
     >
       {/* Structured answer */}
-      <SchemeResponseRenderer answer={data.answer} />
-
-      {/* Confidence badge intentionally hidden from end users */}
+      <div className="prose dark:prose-invert max-w-none text-sm md:text-base leading-relaxed">
+        <SchemeResponseRenderer answer={data.answer} />
+      </div>
 
       {/* Official Sources — only real verified URLs shown */}
-      <OfficialSources sources={data.sources} />
+      <div className="pt-2 border-t border-gray-100 dark:border-gray-800/50">
+        <OfficialSources sources={data.sources} />
+      </div>
 
       {/* Feedback */}
       <FeedbackButtons messageId={data.message_id} />

@@ -6,7 +6,7 @@ import { AppContext } from "../../context/AppContext";
 
 function TypingIndicator() {
   return (
-    <div className="flex items-end gap-3 max-w-2xl">
+    <div className="flex items-end gap-3 w-full max-w-full">
       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
         AI
       </div>
@@ -31,10 +31,10 @@ function UserBubble({ text }) {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex justify-end"
+      className="flex justify-end py-2"
     >
-      <div className="max-w-[75%] bg-blue-600 text-white rounded-2xl rounded-br-none px-4 py-3 shadow-sm">
-        <p className="text-sm leading-relaxed">{text}</p>
+      <div className="max-w-[70%] bg-[#8c3a77] text-white rounded-3xl px-5 py-2.5 shadow-sm">
+        <p className="text-sm md:text-base leading-relaxed break-words">{text}</p>
       </div>
     </motion.div>
   );
@@ -48,9 +48,9 @@ function AssistantBubble({ message }) {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex items-end gap-3 max-w-2xl"
+      className="flex items-start gap-4 w-full max-w-full py-4"
     >
-      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm mt-1">
         AI
       </div>
       <div className="flex-1 min-w-0">
@@ -68,28 +68,30 @@ export default function MessageList({ messages, isLoading, messagesEndRef }) {
   const { t } = useContext(AppContext);
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6">
-      <AnimatePresence initial={false}>
-        {messages.map((msg) =>
-          msg.role === "user" ? (
-            <UserBubble key={msg.id} text={msg.text} />
-          ) : (
-            <AssistantBubble key={msg.id} message={msg} />
-          )
-        )}
+    <div className="flex-1 overflow-y-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto w-full space-y-6">
+        <AnimatePresence initial={false}>
+          {messages.map((msg) =>
+            msg.role === "user" ? (
+              <UserBubble key={msg.id} text={msg.text} />
+            ) : (
+              <AssistantBubble key={msg.id} message={msg} />
+            )
+          )}
 
-        {isLoading && (
-          <motion.div
-            key="typing"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-          >
-            <TypingIndicator />
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <div ref={messagesEndRef} />
+          {isLoading && (
+            <motion.div
+              key="typing"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <TypingIndicator />
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div ref={messagesEndRef} />
+      </div>
     </div>
   );
 }

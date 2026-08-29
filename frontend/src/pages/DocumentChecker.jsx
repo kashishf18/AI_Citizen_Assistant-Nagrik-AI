@@ -181,7 +181,7 @@ export default function DocumentChecker() {
                   className="absolute z-10 w-full mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-80 overflow-y-auto"
                 >
                   {(() => {
-                    const filtered = Object.entries(schemes).filter(([_, label]) =>
+                    const filtered = Object.entries(schemes).filter(([_id, label]) =>
                       label.toLowerCase().includes(searchTerm.toLowerCase())
                     );
 

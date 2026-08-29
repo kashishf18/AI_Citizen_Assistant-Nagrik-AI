@@ -95,12 +95,24 @@ function parseMarkdown(text) {
     if (trimmed.startsWith("## ")) {
       pastIntro = true;
       const title = trimmed.slice(3).trim();
-      const key = title.toLowerCase().replace(/[^a-z ]/g, "").trim();
-      const isSectionKey = Object.keys(SECTION_META).some(
-        (k) => key === k || key.startsWith(k)
+      const clean = (str) => str.toLowerCase().replace(/[^a-z0-9]/g, "").trim();
+      const normalizedTitle = clean(title);
+
+      const SECTION_KEYS = {
+        overview: "overview",
+        eligibility: "eligibility",
+        benefits: "benefits",
+        requireddocuments: "required documents",
+        howtoapply: "how to apply",
+        officiallinks: "official links",
+        schemestatus: "scheme status"
+      };
+
+      const matchedKey = Object.keys(SECTION_KEYS).find(
+        (k) => normalizedTitle === k || normalizedTitle.startsWith(k)
       );
 
-      if (!isSectionKey) {
+      if (!matchedKey) {
         // This is a scheme-level heading
         currentScheme = { name: title, tagline: null, sections: [] };
         schemes.push(currentScheme);
@@ -112,7 +124,7 @@ function parseMarkdown(text) {
           currentScheme = { name: "Overview", tagline: null, sections: [] };
           schemes.push(currentScheme);
         }
-        currentSection = { key, title, lines: [] };
+        currentSection = { key: SECTION_KEYS[matchedKey], title, lines: [] };
         currentScheme.sections.push(currentSection);
       }
       continue;
@@ -212,10 +224,24 @@ function SchemeCard({ scheme, index, defaultOpen }) {
   const accentKey = SCHEME_ACCENTS[index % SCHEME_ACCENTS.length];
   const accentStyles = ACCENT_STYLES[accentKey];
 
-  // Try to find scheme ID by name (case insensitive)
+  // Fuzzy-match scheme by name, with dynamic slug fallback so Save always works
   const matchedScheme = useMemo(() => {
-    if (!allSchemes || !scheme.name) return null;
-    return allSchemes.find((s) => s.name.toLowerCase() === scheme.name.toLowerCase());
+    if (!scheme.name) return null;
+    const slugify = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const clean = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "").trim();
+    const cleanName = clean(scheme.name);
+
+    if (allSchemes) {
+      // 1. Exact normalized match
+      let found = allSchemes.find((s) => clean(s.name) === cleanName);
+      // 2. Substring match
+      if (!found) found = allSchemes.find(
+        (s) => clean(s.name).includes(cleanName) || cleanName.includes(clean(s.name))
+      );
+      if (found) return found;
+    }
+    // 3. Fallback: generate a slug-based object — backend will reconstruct it
+    return { id: slugify(scheme.name), name: scheme.name };
   }, [allSchemes, scheme.name]);
 
   const handleSave = async (e) => {
@@ -260,15 +286,13 @@ function SchemeCard({ scheme, index, defaultOpen }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {matchedScheme && (
-            <button
+          <button
               onClick={handleSave}
               disabled={isSaving || saved}
               className={`px-3 py-1 text-xs font-semibold rounded-full border ${saved ? 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/30' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'} transition-colors`}
             >
-              {saved ? "Saved" : isSaving ? "Saving..." : "Save"}
+              {saved ? "Saved ✓" : isSaving ? "Saving..." : "Save"}
             </button>
-          )}
           {open ? <ChevronUp size={16} className="shrink-0 text-gray-500" /> : <ChevronDown size={16} className="shrink-0 text-gray-500" />}
         </div>
       </button>

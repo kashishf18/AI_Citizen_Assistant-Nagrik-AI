@@ -4,7 +4,7 @@ import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import {
   Home, MessageSquare, FileText, FileCheck,
-  Mic, ShieldCheck, User, X, History, Plus, Clock,
+  Mic, ShieldCheck, User, X, History, Plus, Clock, Trash,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -77,6 +77,22 @@ export default function Sidebar({ isOpen, onClose }) {
     if (window.innerWidth < 768) onClose();
   };
 
+  const handleDeleteSession = async (sessionId) => {
+    if (!window.confirm("Are you sure you want to delete this chat session?")) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/chat/session/${sessionId}`, {
+        method: "DELETE",
+        headers: authHeaders,
+      });
+      if (res.ok) {
+        setHistory((prev) => prev.filter((s) => s.session_id !== sessionId));
+        handleNewChat();
+      }
+    } catch (err) {
+      console.error("Failed to delete session", err);
+    }
+  };
+
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 w-48 shadow-xl md:shadow-none">
       {/* Mobile close button */}
@@ -146,18 +162,28 @@ export default function Sidebar({ isOpen, onClose }) {
         ) : (
           <ul className="space-y-0.5">
             {history.map((session) => (
-              <li key={session.session_id}>
+              <li key={session.session_id} className="relative group/session flex items-center justify-between rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 px-2 py-1.5 transition-colors">
                 <button
                   onClick={() => handleSessionClick(session.session_id)}
-                  className="w-full text-left px-2 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors group"
+                  className="flex-1 text-left min-w-0 pr-2"
                 >
-                  <p className="text-xs text-gray-700 dark:text-gray-300 truncate leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                  <p className="text-xs text-gray-700 dark:text-gray-300 truncate leading-snug group-hover/session:text-blue-600 dark:group-hover/session:text-blue-400">
                     {getFirstUserMessage(session)}
                   </p>
                   <div className="flex items-center gap-1 mt-0.5 text-[10px] text-gray-400">
                     <Clock size={9} />
                     {timeAgo(session.created_at)}
                   </div>
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteSession(session.session_id);
+                  }}
+                  title="Delete Chat"
+                  className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 opacity-0 group-hover/session:opacity-100 focus:opacity-100 transition-opacity"
+                >
+                  <Trash size={12} />
                 </button>
               </li>
             ))}
