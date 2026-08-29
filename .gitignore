@@ -37,10 +37,25 @@ pnpm-debug.log*
 .pnpm-store/
 
 # --- Environment / Secrets ---
-# Do NOT ignore .env.example — that file must be committed
+# ⚠️  NEVER commit real secret files. Only *.example files belong in git.
+# Root-level
 .env
+.env.local
+.env.*.local
+
+# Backend
 backend/.env
+backend/.env.local
+backend/.env.*.local
+
+# Frontend
 frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# Generic catch-all: any .env.* that is NOT .example
+*.env
+!*.env.example
 
 # --- Docker ---
 .dockerignore
@@ -69,3 +84,15 @@ data/processed_chunks/*
 # BUT keep the .gitkeep files so the folders exist in the repo
 !data/raw_pdfs/.gitkeep
 !data/processed_chunks/.gitkeep
+
+# --- ChromaDB (generated vector store — do NOT commit binary DB files) ---
+data/chroma_db/
+backend/data/chroma_db/
+# Keep .gitkeep placeholder so the directory is preserved
+!data/chroma_db/.gitkeep
+!backend/data/chroma_db/.gitkeep
+
+# --- SQLite databases (generated) ---
+*.sqlite3
+*.sqlite
+*.db
